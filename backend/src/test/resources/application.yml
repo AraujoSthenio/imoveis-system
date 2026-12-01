@@ -15,3 +15,8 @@ spring:
 
   flyway:
     enabled: false
+
+app:
+  jwt-secret: test-secret-with-32-characters-minimum
+  setup-key: local-setup
+  jwt-hours: 12

@@ -1,11 +1,20 @@
 package com.imoveis.api.service;
 
 import com.imoveis.api.domain.Property;
+import com.imoveis.api.domain.PropertyImage;
+import com.imoveis.api.domain.PropertyImageBlob;
 import com.imoveis.api.domain.User;
+import com.imoveis.api.repository.PropertyImageBlobRepository;
+import com.imoveis.api.repository.PropertyImageRepository;
 import com.imoveis.api.repository.PropertyRepository;
-import com.imoveis.api.repository.UserRepository;
+import com.imoveis.api.security.StaffSession;
+import com.imoveis.api.web.dto.PropertyImageDto;
 import com.imoveis.api.web.dto.PropertyRequest;
 import com.imoveis.api.web.dto.PropertyResponse;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -13,58 +22,172 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
 public class PropertyService {
 
+    private static final int MAX_IMAGES_PER_PROPERTY = 20;
+    private static final int PROPERTY_IMAGE_MAX_EDGE = 1600;
+
     private final PropertyRepository propertyRepository;
-    private final UserRepository userRepository;
+    private final PropertyImageRepository propertyImageRepository;
+    private final PropertyImageBlobRepository propertyImageBlobRepository;
+    private final ImageProcessor imageProcessor;
+    private final StaffSession staffSession;
 
     @Transactional(readOnly = true)
-    public Page<PropertyResponse> search(String city,
-                                         Property.TransactionType transactionType,
-                                         Property.PropertyType propertyType,
-                                         Pageable pageable) {
-        return propertyRepository.search(city, transactionType, propertyType, pageable)
-                .map(PropertyResponse::from);
+    public Page<PropertyResponse> searchPublic(
+            String slug,
+            String city,
+            Property.TransactionType transactionType,
+            Property.PropertyType propertyType,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            Integer minBedrooms,
+            String query,
+            Pageable pageable) {
+        String normalizedSlug = SlugRules.normalize(slug);
+        var spec = PropertySpecifications.publicByAgencySlug(
+                normalizedSlug, city, transactionType, propertyType, minPrice, maxPrice, minBedrooms, query);
+        return propertyRepository.findAll(spec, pageable).map(PropertyResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public PropertyResponse findById(UUID id) {
-        return propertyRepository.findById(id)
+    public PropertyResponse findPublicById(String slug, UUID id) {
+        String normalizedSlug = SlugRules.normalize(slug);
+        return propertyRepository.findPublic(id, normalizedSlug)
                 .map(PropertyResponse::from)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imóvel não encontrado"));
     }
 
+    @Transactional(readOnly = true)
+    public Page<PropertyResponse> searchAgency(
+            Boolean active,
+            String city,
+            Property.TransactionType transactionType,
+            Property.PropertyType propertyType,
+            String query,
+            Pageable pageable) {
+        UUID agencyId = StaffSession.agencyId();
+        var spec = PropertySpecifications.byAgencyId(agencyId, active, city, transactionType, propertyType, query);
+        return propertyRepository.findAll(spec, pageable).map(PropertyResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public PropertyResponse findAgencyById(UUID id) {
+        Property property = requireAgencyProperty(id);
+        return PropertyResponse.from(property);
+    }
+
     @Transactional
     public PropertyResponse create(PropertyRequest request) {
-        Property property = mapToEntity(request, new Property());
-        property.setActive(true);
-        // updated_by pode ser preenchido depois quando houver autenticação
+        User currentUser = staffSession.requireUser();
+        Property property = new Property();
+        property.setAgency(currentUser.getAgency());
+        property.setOwner(currentUser);
+        property.setActive(request.active() == null || request.active());
+        applyRequest(request, property);
         return PropertyResponse.from(propertyRepository.save(property));
     }
 
     @Transactional
     public PropertyResponse update(UUID id, PropertyRequest request) {
-        Property property = propertyRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imóvel não encontrado"));
-        mapToEntity(request, property);
+        Property property = requireAgencyProperty(id);
+        applyRequest(request, property);
+        if (request.active() != null) {
+            property.setActive(request.active());
+        }
         return PropertyResponse.from(propertyRepository.save(property));
     }
 
     @Transactional
-    public void delete(UUID id) {
-        Property property = propertyRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imóvel não encontrado"));
+    public void deactivate(UUID id) {
+        Property property = requireAgencyProperty(id);
         property.setActive(false);
         propertyRepository.save(property);
     }
 
-    private Property mapToEntity(PropertyRequest req, Property p) {
-        p.setTitle(req.title());
-        p.setDescription(req.description());
+    @Transactional
+    public PropertyImageDto uploadImage(UUID propertyId, MultipartFile file) {
+        Property property = requireAgencyProperty(propertyId);
+        int currentCount = propertyImageRepository.countByProperty_Id(propertyId);
+        if (currentCount >= MAX_IMAGES_PER_PROPERTY) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Limite de " + MAX_IMAGES_PER_PROPERTY + " fotos por imóvel atingido");
+        }
+
+        ImageProcessor.Processed processed = imageProcessor.process(file, PROPERTY_IMAGE_MAX_EDGE);
+        int nextOrder = propertyImageRepository.maxSortOrder(propertyId) + 1;
+
+        PropertyImage image = new PropertyImage();
+        image.setProperty(property);
+        image.setContentType("image/jpeg");
+        image.setSortOrder(nextOrder);
+        image.setWidth(processed.width());
+        image.setHeight(processed.height());
+        PropertyImage saved = propertyImageRepository.save(image);
+
+        PropertyImageBlob blob = new PropertyImageBlob();
+        blob.setId(saved.getId());
+        blob.setData(processed.bytes());
+        propertyImageBlobRepository.save(blob);
+
+        return PropertyImageDto.from(saved);
+    }
+
+    @Transactional
+    public List<PropertyImageDto> reorderImages(UUID propertyId, List<UUID> imageIds) {
+        requireAgencyProperty(propertyId);
+        List<PropertyImage> existing = propertyImageRepository.findByProperty_IdOrderBySortOrderAscIdAsc(propertyId);
+        if (existing.size() != imageIds.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Lista de imagens inválida para reordenação");
+        }
+        Map<UUID, PropertyImage> byId = new HashMap<>();
+        for (PropertyImage img : existing) {
+            byId.put(img.getId(), img);
+        }
+        for (int i = 0; i < imageIds.size(); i++) {
+            PropertyImage img = byId.get(imageIds.get(i));
+            if (img == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Imagem não pertence a este imóvel");
+            }
+            img.setSortOrder(i);
+        }
+        propertyImageRepository.saveAll(existing);
+        return propertyImageRepository.findByProperty_IdOrderBySortOrderAscIdAsc(propertyId)
+                .stream()
+                .map(PropertyImageDto::from)
+                .toList();
+    }
+
+    @Transactional
+    public void deleteImage(UUID propertyId, UUID imageId) {
+        Property property = requireAgencyProperty(propertyId);
+        PropertyImage image = propertyImageRepository.findByIdAndProperty_Id(imageId, property.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Foto não encontrada"));
+        property.getImages().remove(image);
+        propertyImageBlobRepository.deleteById(image.getId());
+        propertyImageRepository.delete(image);
+    }
+
+    private Property requireAgencyProperty(UUID id) {
+        UUID agencyId = StaffSession.agencyId();
+        return propertyRepository.findByIdAndAgency_Id(id, agencyId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imóvel não encontrado"));
+    }
+
+    private static void applyRequest(PropertyRequest req, Property p) {
+        if ((req.latitude() == null) != (req.longitude() == null)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Informe latitude e longitude juntas ou deixe ambas em branco");
+        }
+        p.setTitle(Texts.clean(req.title()));
+        p.setDescription(Texts.clean(req.description()));
         p.setPrice(req.price());
         p.setTransactionType(req.transactionType());
         p.setPropertyType(req.propertyType());
@@ -72,18 +195,13 @@ public class PropertyService {
         p.setBedrooms(req.bedrooms());
         p.setBathrooms(req.bathrooms());
         p.setParkingSpaces(req.parkingSpaces());
-        p.setStreet(req.street());
-        p.setNumber(req.number());
-        p.setNeighborhood(req.neighborhood());
-        p.setCity(req.city());
-        p.setState(req.state());
-        p.setZipCode(req.zipCode());
-
-        if (req.ownerId() != null) {
-            User owner = userRepository.findById(req.ownerId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Owner não encontrado"));
-            p.setOwner(owner);
-        }
-        return p;
+        p.setStreet(Texts.clean(req.street()));
+        p.setNumber(Texts.clean(req.number()));
+        p.setNeighborhood(Texts.clean(req.neighborhood()));
+        p.setCity(Texts.clean(req.city()));
+        p.setState(Texts.upper(req.state()));
+        p.setZipCode(Texts.clean(req.zipCode()));
+        p.setLatitude(req.latitude());
+        p.setLongitude(req.longitude());
     }
 }

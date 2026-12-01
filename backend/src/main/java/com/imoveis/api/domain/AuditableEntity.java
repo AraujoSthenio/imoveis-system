@@ -1,6 +1,7 @@
 package com.imoveis.api.domain;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EntityListeners;
 import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.Version;
 import java.time.OffsetDateTime;
@@ -9,12 +10,13 @@ import lombok.Setter;
 
 /**
  * Classe base com campos de auditoria.
- * Os valores de created_at, updated_at e updated_by são preenchidos
- * exclusivamente por triggers do banco (PostgreSQL).
+ * created_at, updated_at e updated_by são preenchidos pelo listener
+ * e, no PostgreSQL, também pelos triggers de auditoria.
  * O campo version é controlado pelo Hibernate (optimistic locking)
  * e também tem default 0 na migration.
  */
 @MappedSuperclass
+@EntityListeners(AuditUserListener.class)
 @Getter
 @Setter
 public abstract class AuditableEntity {

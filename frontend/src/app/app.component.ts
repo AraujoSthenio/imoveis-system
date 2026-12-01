@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet, RouterLink } from '@angular/router';
+import { AuthService } from './core/auth.service';
 
 @Component({
   selector: 'app-root',
@@ -10,11 +11,16 @@ import { RouterOutlet, RouterLink } from '@angular/router';
       <div class="container">
         <a routerLink="/" class="logo">Imóveis Online</a>
         <nav>
-          <a routerLink="/" routerLinkActive="active">Listagem</a>
+          <a routerLink="/">Vitrines</a>
+          @if (auth.isAuthenticated()) {
+            <a routerLink="/painel">Painel</a>
+          } @else {
+            <a routerLink="/painel/login">Entrar</a>
+          }
         </nav>
       </div>
     </header>
-    <main class="container">
+    <main class="container page-main">
       <router-outlet />
     </main>
   `,
@@ -22,13 +28,8 @@ import { RouterOutlet, RouterLink } from '@angular/router';
     .header {
       background: #1e293b;
       color: white;
-      padding: 1rem 0;
-      margin-bottom: 2rem;
-    }
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 1rem;
+      padding: 0.9rem 0;
+      margin-bottom: 1.75rem;
     }
     .header .container {
       display: flex;
@@ -36,19 +37,28 @@ import { RouterOutlet, RouterLink } from '@angular/router';
       align-items: center;
     }
     .logo {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
       color: white;
       text-decoration: none;
     }
+    nav {
+      display: flex;
+      gap: 1.25rem;
+    }
     nav a {
       color: #cbd5e1;
       text-decoration: none;
-      margin-left: 1.5rem;
+      font-weight: 500;
     }
-    nav a:hover, nav a.active {
+    nav a:hover {
       color: white;
+    }
+    .page-main {
+      padding-bottom: 3rem;
     }
   `]
 })
-export class AppComponent {}
+export class AppComponent {
+  readonly auth = inject(AuthService);
+}
