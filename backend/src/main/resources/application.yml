@@ -46,6 +46,7 @@ app:
   jwt-secret: ${JWT_SECRET:local-dev-secret-change-before-any-real-use-01}
   setup-key: ${SETUP_KEY:}
   jwt-hours: 12
+  seed-enabled: ${SEED_ENABLED:false}
 
 management:
   endpoints:

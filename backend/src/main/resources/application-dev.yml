@@ -1,0 +1,3 @@
+app:
+  setup-key: ${SETUP_KEY:local-setup}
+  seed-enabled: ${SEED_ENABLED:true}

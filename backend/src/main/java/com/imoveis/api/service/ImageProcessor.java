@@ -40,6 +40,13 @@ public class ImageProcessor {
         if (source == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Formato não suportado. Use JPG, PNG ou GIF.");
         }
+        return process(source, maxEdge);
+    }
+
+    public Processed process(BufferedImage source, int maxEdge) {
+        if (source == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Envie uma imagem");
+        }
         if (source.getWidth() > 12_000 || source.getHeight() > 12_000
                 || (long) source.getWidth() * source.getHeight() > MAX_PIXELS) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Imagem grande demais");

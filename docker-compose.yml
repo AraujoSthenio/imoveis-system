@@ -25,6 +25,7 @@ services:
       DATABASE_PASSWORD: imoveis
       JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-before-any-real-use-01}
       SETUP_KEY: ${SETUP_KEY:-local-setup}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
     depends_on:
       db:
         condition: service_healthy

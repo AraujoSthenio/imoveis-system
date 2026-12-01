@@ -50,8 +50,22 @@ Postgres: `localhost:5432` (user/pass/db: `imoveis`)
 ```bash
 docker compose up db -d
 cd backend
-./mvnw spring-boot:run
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
+
+---
+
+## Carga inicial para testes e homologação
+
+A classe `TestDataSeeder` só é ativada nos perfis `dev`, `homolog` ou `test` (com `app.seed-enabled=true`), garantindo que **nunca rode em produção**. Quando o banco estiver vazio, ela cria automaticamente:
+
+- **Aurora Imóveis** (`/aurora-imoveis`) — 6 imóveis (1 inativo), logotipo e fotos de exemplo:
+  - Proprietário (`OWNER`): `admin@aurora.test` / senha `teste123`
+  - Corretor (`AGENT`): `corretor@aurora.test` / senha `teste123`
+- **Mar Azul Imóveis** (`/mar-azul`) — 3 imóveis, tema próprio, logotipo e fotos:
+  - Proprietário (`OWNER`): `admin@marazul.test` / senha `teste123`
+
+Para habilitar em um ambiente de homologação, defina `SPRING_PROFILES_ACTIVE=homolog` (no `docker-compose.yml` local o perfil padrão já é `dev`).
 
 ### 3. Frontend
 
