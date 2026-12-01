@@ -19,67 +19,72 @@ import { extractErrorMessage } from '../../core/api.utils';
       <div class="alert alert-success">{{ success() }}</div>
     }
 
-    <form (ngSubmit)="addMember()" class="panel-card form-grid add-form">
-      <div class="field field-full"><h2>Adicionar Membro da Equipe</h2></div>
+    <div class="team-layout">
+      <form (ngSubmit)="addMember()" class="panel-card form-grid add-form">
+        <div class="field field-full"><h2>Adicionar Membro da Equipe</h2></div>
 
-      <div class="field">
-        <label for="mName">Nome *</label>
-        <input id="mName" name="name" required [(ngModel)]="newName" />
-      </div>
+        <div class="field field-full">
+          <label for="mName">Nome *</label>
+          <input id="mName" name="name" required [(ngModel)]="newName" />
+        </div>
 
-      <div class="field">
-        <label for="mEmail">E-mail *</label>
-        <input id="mEmail" name="email" type="email" required [(ngModel)]="newEmail" />
-      </div>
+        <div class="field field-full">
+          <label for="mEmail">E-mail *</label>
+          <input id="mEmail" name="email" type="email" required [(ngModel)]="newEmail" />
+        </div>
 
-      <div class="field">
-        <label for="mPassword">Senha *</label>
-        <input id="mPassword" name="password" type="password" minlength="6" required [(ngModel)]="newPassword" />
-      </div>
+        <div class="field">
+          <label for="mPassword">Senha *</label>
+          <input id="mPassword" name="password" type="password" minlength="6" required [(ngModel)]="newPassword" />
+        </div>
 
-      <div class="field">
-        <label for="mRole">Perfil</label>
-        <select id="mRole" name="role" [(ngModel)]="newRole">
-          <option value="AGENT">Corretor (AGENT)</option>
-          <option value="OWNER">Proprietário (OWNER)</option>
-        </select>
-      </div>
+        <div class="field">
+          <label for="mRole">Perfil</label>
+          <select id="mRole" name="role" [(ngModel)]="newRole">
+            <option value="AGENT">Corretor (AGENT)</option>
+            <option value="OWNER">Proprietário (OWNER)</option>
+          </select>
+        </div>
 
-      <div class="field-full actions">
-        <button type="submit" class="btn btn-primary" [disabled]="submitting()">
-          {{ submitting() ? 'Adicionando...' : 'Adicionar Membro' }}
-        </button>
-      </div>
-    </form>
+        <div class="field-full actions">
+          <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+            {{ submitting() ? 'Adicionando...' : 'Adicionar Membro' }}
+          </button>
+        </div>
+      </form>
 
-    <section class="panel-card team-list">
-      <h2>Membros Cadastrados</h2>
-      @if (loading()) {
-        <p class="status-box">Carregando equipe...</p>
-      } @else {
-        @for (m of members(); track m.id) {
-          <div class="member-row">
-            <div>
-              <strong>{{ m.name }}</strong>
-              <span class="badge">{{ m.role }}</span>
-              <p class="meta">{{ m.email }} · Desde {{ m.createdAt | date:'dd/MM/yyyy' }}</p>
+      <section class="panel-card team-list">
+        <h2>Membros Cadastrados ({{ members().length }})</h2>
+        @if (loading()) {
+          <p class="status-box">Carregando equipe...</p>
+        } @else {
+          @for (m of members(); track m.id) {
+            <div class="member-row">
+              <div>
+                <div class="member-head">
+                  <strong>{{ m.name }}</strong>
+                  <span class="badge">{{ m.role }}</span>
+                </div>
+                <p class="meta">{{ m.email }} · Desde {{ m.createdAt | date:'dd/MM/yyyy' }}</p>
+              </div>
+              @if (m.id !== auth.user()?.id) {
+                <button type="button" class="btn btn-danger btn-sm" (click)="remove(m)">Remover</button>
+              }
             </div>
-            @if (m.id !== auth.user()?.id) {
-              <button type="button" class="btn btn-danger btn-sm" (click)="remove(m)">Remover</button>
-            }
-          </div>
+          }
         }
-      }
-    </section>
+      </section>
+    </div>
   `,
   styles: [`
-    .add-form { margin-bottom: 1.25rem; }
+    .team-layout { display: grid; grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.2fr); gap: 1.25rem; align-items: start; }
     h2 { margin: 0; font-size: 1.15rem; }
     .actions { display: flex; justify-content: flex-end; }
     .team-list h2 { margin-bottom: 0.85rem; }
-    .member-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid rgba(15,23,42,0.08); }
-    .meta { margin: 0.2rem 0 0; font-size: 0.84rem; opacity: 0.72; }
-    .badge { margin-left: 0.4rem; }
+    .member-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.85rem; padding: 0.85rem 0; border-top: 1px solid var(--brand-border); }
+    .member-head { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+    .meta { margin: 0.2rem 0 0; font-size: 0.84rem; color: var(--brand-muted); }
+    @media (max-width: 1020px) { .team-layout { grid-template-columns: 1fr; } }
   `]
 })
 export class AdminTeamComponent implements OnInit {

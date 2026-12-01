@@ -11,10 +11,22 @@ import { extractErrorMessage, resetTheme } from '../../core/api.utils';
   imports: [CommonModule, FormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="setup-wrap">
-      <div class="panel-card setup-card">
-        <h1>Cadastrar Nova Imobiliária</h1>
-        <p class="subtitle">Crie sua vitrine personalizada e a conta inicial de proprietário.</p>
+    <div class="setup-split">
+      <section class="hero-banner setup-intro">
+        <span class="eyebrow">Onboarding de Imobiliária</span>
+        <h1>Crie sua vitrine personalizada em minutos</h1>
+        <p class="subtitle">
+          Defina o endereço exclusivo da sua imobiliária, informe os canais de contato e crie o usuário proprietário inicial.
+        </p>
+        <div class="preview-slug">
+          <span>Endereço da vitrine:</span>
+          <code>/{{ slug || 'sua-imobiliaria' }}</code>
+        </div>
+      </section>
+
+      <section class="panel-card">
+        <h2>Dados de Cadastro</h2>
+        <p class="card-sub">Preencha os campos obrigatórios para ativar a conta.</p>
 
         @if (error()) {
           <div class="alert alert-error">{{ error() }}</div>
@@ -22,7 +34,7 @@ import { extractErrorMessage, resetTheme } from '../../core/api.utils';
 
         <form (ngSubmit)="submit()" class="form-grid">
           <div class="field field-full">
-            <label for="setupKey">Chave de cadastro (SETUP_KEY)</label>
+            <label for="setupKey">Chave de cadastro (SETUP_KEY) *</label>
             <input id="setupKey" name="setupKey" type="password" required [(ngModel)]="setupKey" placeholder="Informe a chave configurada no servidor" />
           </div>
 
@@ -61,8 +73,7 @@ import { extractErrorMessage, resetTheme } from '../../core/api.utils';
             <input id="whatsapp" name="whatsapp" [(ngModel)]="whatsapp" placeholder="11999999999" />
           </div>
 
-          <div class="field field-full">
-            <hr />
+          <div class="field field-full section-divider">
             <strong>Dados do Proprietário</strong>
           </div>
 
@@ -88,16 +99,22 @@ import { extractErrorMessage, resetTheme } from '../../core/api.utils';
             </button>
           </div>
         </form>
-      </div>
+      </section>
     </div>
   `,
   styles: [`
-    .setup-wrap { display: flex; justify-content: center; padding: 1.5rem 0; }
-    .setup-card { width: 100%; max-width: 680px; }
-    h1 { margin: 0 0 0.25rem; font-size: 1.45rem; }
-    .subtitle { margin: 0 0 1.25rem; opacity: 0.75; font-size: 0.92rem; }
-    hr { border: 0; border-top: 1px solid rgba(15,23,42,0.1); margin: 0.5rem 0; }
-    .actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 0.5rem; }
+    .setup-split { display: grid; grid-template-columns: minmax(260px, 0.78fr) minmax(0, 1.32fr); gap: 1.5rem; align-items: start; }
+    .setup-intro { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 0.75rem; }
+    .eyebrow { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--brand-primary); }
+    .setup-intro h1 { margin: 0; font-size: clamp(1.35rem, 2.4vw, 1.95rem); line-height: 1.2; }
+    .subtitle { margin: 0; color: var(--brand-muted); }
+    .preview-slug { margin-top: 0.5rem; padding: 0.85rem; border-radius: 10px; background: rgba(255, 255, 255, 0.85); border: 1px solid var(--brand-border); display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.84rem; color: var(--brand-muted); }
+    .preview-slug code { font-size: 0.98rem; font-weight: 700; color: var(--brand-primary); word-break: break-all; }
+    h2 { margin: 0 0 0.2rem; font-size: 1.35rem; }
+    .card-sub { margin: 0 0 1.2rem; color: var(--brand-muted); font-size: 0.9rem; }
+    .section-divider { padding-top: 0.5rem; border-top: 1px solid var(--brand-border); }
+    .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem; }
+    @media (max-width: 960px) { .setup-split { grid-template-columns: 1fr; } .setup-intro { position: static; } }
   `]
 })
 export class SetupComponent implements OnInit {

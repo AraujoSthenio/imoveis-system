@@ -14,37 +14,37 @@ import { extractErrorMessage, propertyTypeLabel, resolveMediaUrl, transactionLab
   template: `
     @if (summary(); as s) {
       <div class="kpi-grid">
-        <div class="panel-card kpi"><span>Total</span><strong>{{ s.totalProperties }}</strong></div>
-        <div class="panel-card kpi"><span>Ativos</span><strong>{{ s.activeProperties }}</strong></div>
-        <div class="panel-card kpi"><span>Venda</span><strong>{{ s.forSale }}</strong></div>
-        <div class="panel-card kpi"><span>Aluguel</span><strong>{{ s.forRent }}</strong></div>
+        <div class="panel-card kpi"><span>Total de Imóveis</span><strong>{{ s.totalProperties }}</strong></div>
+        <div class="panel-card kpi"><span>Ativos na Vitrine</span><strong>{{ s.activeProperties }}</strong></div>
+        <div class="panel-card kpi"><span>À Venda</span><strong>{{ s.forSale }}</strong></div>
+        <div class="panel-card kpi"><span>Para Aluguel</span><strong>{{ s.forRent }}</strong></div>
         <div class="panel-card kpi"><span>Equipe</span><strong>{{ s.teamCount }}</strong></div>
       </div>
     }
 
-    <div class="toolbar">
+    <section class="panel-card toolbar">
       <div class="filter-group">
-        <input type="search" placeholder="Buscar imóvel..." [ngModel]="q()" (ngModelChange)="q.set($event); reload()" />
+        <input type="search" placeholder="Buscar por título, bairro ou cidade..." [ngModel]="q()" (ngModelChange)="q.set($event); reload()" />
         <select [ngModel]="activeFilter()" (ngModelChange)="activeFilter.set($event); reload()">
-          <option value="all">Todos</option>
+          <option value="all">Todos os status</option>
           <option value="true">Somente ativos</option>
           <option value="false">Inativos</option>
         </select>
         <select [ngModel]="txFilter()" (ngModelChange)="txFilter.set($event); reload()">
-          <option value="">Venda / Aluguel</option>
+          <option value="">Venda e Aluguel</option>
           <option value="SALE">Venda</option>
           <option value="RENT">Aluguel</option>
         </select>
       </div>
       <a routerLink="/painel/imoveis/novo" class="btn btn-primary">+ Novo Imóvel</a>
-    </div>
+    </section>
 
     @if (error()) {
       <div class="alert alert-error">{{ error() }}</div>
     }
 
     @if (loading()) {
-      <p class="status-box">Carregando imóveis...</p>
+      <div class="panel-card status-box">Carregando imóveis...</div>
     } @else if (properties().length === 0) {
       <div class="panel-card status-box">
         <p>Nenhum imóvel encontrado.</p>
@@ -60,7 +60,7 @@ import { extractErrorMessage, propertyTypeLabel, resolveMediaUrl, transactionLab
               } @else {
                 <div class="item-thumb empty">Sem foto</div>
               }
-              <div>
+              <div class="item-info">
                 <div class="badges">
                   <span class="badge badge-primary">{{ txLabel(p.transactionType) }}</span>
                   <span class="badge">{{ typeLabel(p.propertyType) }}</span>
@@ -70,7 +70,7 @@ import { extractErrorMessage, propertyTypeLabel, resolveMediaUrl, transactionLab
                 </div>
                 <h3>{{ p.title }}</h3>
                 <p class="item-meta">
-                  <strong>{{ p.price | currency:'BRL':'symbol':'1.0-0' }}</strong>
+                  <strong class="price-text">{{ p.price | currency:'BRL':'symbol':'1.0-0' }}</strong>
                   @if (p.city) { · {{ p.city }}@if (p.state) { / {{ p.state }} } }
                   · {{ p.images.length }} foto(s)
                 </p>
@@ -106,22 +106,27 @@ import { extractErrorMessage, propertyTypeLabel, resolveMediaUrl, transactionLab
     }
   `,
   styles: [`
-    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
-    .kpi { padding: 0.85rem 1rem; display: flex; flex-direction: column; gap: 0.2rem; }
-    .kpi span { font-size: 0.78rem; opacity: 0.7; }
-    .kpi strong { font-size: 1.35rem; color: var(--brand-primary); }
-    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
-    .filter-group { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    .filter-group input, .filter-group select { padding: 0.48rem 0.7rem; border-radius: 8px; border: 1px solid rgba(15,23,42,0.2); font: inherit; background: #fff; }
-    .list { display: flex; flex-direction: column; gap: 0.75rem; }
-    .item-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.9rem 1rem; }
-    .item-main { display: flex; align-items: center; gap: 0.9rem; }
-    .item-thumb { width: 88px; height: 64px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
-    .item-thumb.empty { display: grid; place-items: center; background: rgba(15,23,42,0.06); font-size: 0.75rem; opacity: 0.6; }
-    .badges { display: flex; gap: 0.35rem; margin-bottom: 0.25rem; }
-    h3 { margin: 0 0 0.2rem; font-size: 1.02rem; }
-    .item-meta { margin: 0; font-size: 0.86rem; opacity: 0.78; }
-    .item-actions { display: flex; gap: 0.5rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.85rem; margin-bottom: 1.25rem; }
+    .kpi { padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: 0.25rem; border-top: 3px solid var(--brand-primary); }
+    .kpi span { font-size: 0.8rem; color: var(--brand-muted); font-weight: 600; }
+    .kpi strong { font-size: 1.65rem; line-height: 1.1; color: var(--brand-primary); }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.85rem; margin-bottom: 1.15rem; }
+    .filter-group { display: grid; grid-template-columns: minmax(200px, 1.4fr) repeat(2, minmax(140px, 0.8fr)); gap: 0.65rem; flex: 1; }
+    .filter-group input, .filter-group select { width: 100%; padding: 0.56rem 0.78rem; border-radius: 9px; border: 1px solid var(--brand-border); font: inherit; background: #fff; }
+    .list { display: flex; flex-direction: column; gap: 0.85rem; }
+    .item-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 1.15rem; }
+    .item-main { display: flex; align-items: center; gap: 1rem; flex: 1; min-width: 240px; }
+    .item-thumb { width: 108px; height: 74px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .item-thumb.empty { display: grid; place-items: center; background: rgba(15,23,42,0.06); font-size: 0.76rem; color: var(--brand-muted); }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.3rem; }
+    h3 { margin: 0 0 0.25rem; font-size: 1.05rem; }
+    .item-meta { margin: 0; font-size: 0.88rem; color: var(--brand-muted); }
+    .price-text { color: var(--brand-primary); }
+    .item-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    @media (max-width: 720px) {
+      .filter-group { grid-template-columns: 1fr; width: 100%; }
+      .item-actions { width: 100%; justify-content: flex-end; }
+    }
   `]
 })
 export class AdminPropertiesComponent implements OnInit {

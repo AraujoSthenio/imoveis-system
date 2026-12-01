@@ -26,163 +26,175 @@ import { extractErrorMessage, resolveMediaUrl } from '../../core/api.utils';
     }
 
     @if (loading()) {
-      <p class="status-box">Carregando...</p>
+      <div class="panel-card status-box">Carregando...</div>
     } @else {
-      <form (ngSubmit)="save()" class="panel-card form-grid">
-        <div class="field field-full">
-          <label for="title">Título *</label>
-          <input id="title" name="title" required maxlength="200" [(ngModel)]="form.title" />
-        </div>
-
-        <div class="field">
-          <label for="price">Preço (R$) *</label>
-          <input id="price" name="price" type="number" step="0.01" min="0.01" required [(ngModel)]="form.price" />
-        </div>
-
-        <div class="field">
-          <label for="transactionType">Negócio *</label>
-          <select id="transactionType" name="transactionType" [(ngModel)]="form.transactionType">
-            <option value="SALE">Venda</option>
-            <option value="RENT">Aluguel</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="propertyType">Tipo *</label>
-          <select id="propertyType" name="propertyType" [(ngModel)]="form.propertyType">
-            <option value="APARTMENT">Apartamento</option>
-            <option value="HOUSE">Casa</option>
-            <option value="COMMERCIAL">Comercial</option>
-            <option value="LAND">Terreno</option>
-            <option value="OTHER">Outro</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="active">Status</label>
-          <select id="active" name="active" [(ngModel)]="form.active">
-            <option [ngValue]="true">Ativo (visível na vitrine)</option>
-            <option [ngValue]="false">Inativo (oculto)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="areaM2">Área (m²)</label>
-          <input id="areaM2" name="areaM2" type="number" step="0.01" min="0" [(ngModel)]="form.areaM2" />
-        </div>
-
-        <div class="field">
-          <label for="bedrooms">Quartos</label>
-          <input id="bedrooms" name="bedrooms" type="number" min="0" [(ngModel)]="form.bedrooms" />
-        </div>
-
-        <div class="field">
-          <label for="bathrooms">Banheiros</label>
-          <input id="bathrooms" name="bathrooms" type="number" min="0" [(ngModel)]="form.bathrooms" />
-        </div>
-
-        <div class="field">
-          <label for="parkingSpaces">Vagas</label>
-          <input id="parkingSpaces" name="parkingSpaces" type="number" min="0" [(ngModel)]="form.parkingSpaces" />
-        </div>
-
-        <div class="field">
-          <label for="street">Rua</label>
-          <input id="street" name="street" [(ngModel)]="form.street" />
-        </div>
-
-        <div class="field">
-          <label for="number">Número</label>
-          <input id="number" name="number" [(ngModel)]="form.number" />
-        </div>
-
-        <div class="field">
-          <label for="neighborhood">Bairro</label>
-          <input id="neighborhood" name="neighborhood" [(ngModel)]="form.neighborhood" />
-        </div>
-
-        <div class="field">
-          <label for="city">Cidade</label>
-          <input id="city" name="city" [(ngModel)]="form.city" />
-        </div>
-
-        <div class="field">
-          <label for="state">UF</label>
-          <input id="state" name="state" maxlength="2" [(ngModel)]="form.state" />
-        </div>
-
-        <div class="field">
-          <label for="zipCode">CEP</label>
-          <input id="zipCode" name="zipCode" [(ngModel)]="form.zipCode" />
-        </div>
-
-        <div class="field">
-          <label for="latitude">Latitude</label>
-          <input id="latitude" name="latitude" type="number" step="0.000001" [(ngModel)]="form.latitude" />
-        </div>
-
-        <div class="field">
-          <label for="longitude">Longitude</label>
-          <input id="longitude" name="longitude" type="number" step="0.000001" [(ngModel)]="form.longitude" />
-        </div>
-
-        <div class="field field-full">
-          <label for="description">Descrição</label>
-          <textarea id="description" name="description" rows="4" [(ngModel)]="form.description"></textarea>
-        </div>
-
-        <div class="field-full form-actions">
-          <button type="submit" class="btn btn-primary" [disabled]="saving()">
-            {{ saving() ? 'Salvando...' : (propertyId() ? 'Salvar Alterações' : 'Criar Imóvel e Adicionar Fotos') }}
-          </button>
-        </div>
-      </form>
-
-      @if (propertyId(); as id) {
-        <section class="panel-card gallery-admin">
-          <div class="gallery-head">
-            <div>
-              <h2>Fotos do Imóvel ({{ images().length }}/20)</h2>
-              <p class="hint">A primeira foto da lista é usada como capa na vitrine.</p>
-            </div>
-            <label class="btn btn-accent btn-sm upload-btn">
-              {{ uploading() ? 'Enviando...' : '+ Enviar Fotos' }}
-              <input type="file" accept="image/*" multiple hidden [disabled]="uploading()" (change)="onFilesSelected($event, id)" />
-            </label>
+      <div class="editor-grid" [class.with-gallery]="!!propertyId()">
+        <form (ngSubmit)="save()" class="panel-card form-grid">
+          <div class="field field-full">
+            <label for="title">Título *</label>
+            <input id="title" name="title" required maxlength="200" [(ngModel)]="form.title" />
           </div>
 
-          @if (images().length === 0) {
-            <p class="status-box">Nenhuma foto enviada ainda.</p>
-          } @else {
-            <div class="photo-grid">
-              @for (img of images(); track img.id; let idx = $index) {
-                <div class="photo-card">
-                  <img [src]="mediaUrl(img.url)" alt="Foto do imóvel" />
-                  <div class="photo-controls">
-                    <button type="button" class="btn btn-outline btn-sm" [disabled]="idx === 0" (click)="move(id, idx, -1)">←</button>
-                    <button type="button" class="btn btn-outline btn-sm" [disabled]="idx === images().length - 1" (click)="move(id, idx, 1)">→</button>
-                    <button type="button" class="btn btn-danger btn-sm" (click)="removeImage(id, img.id)">Excluir</button>
-                  </div>
-                </div>
-              }
+          <div class="field">
+            <label for="price">Preço (R$) *</label>
+            <input id="price" name="price" type="number" step="0.01" min="0.01" required [(ngModel)]="form.price" />
+          </div>
+
+          <div class="field">
+            <label for="transactionType">Negócio *</label>
+            <select id="transactionType" name="transactionType" [(ngModel)]="form.transactionType">
+              <option value="SALE">Venda</option>
+              <option value="RENT">Aluguel</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="propertyType">Tipo *</label>
+            <select id="propertyType" name="propertyType" [(ngModel)]="form.propertyType">
+              <option value="APARTMENT">Apartamento</option>
+              <option value="HOUSE">Casa</option>
+              <option value="COMMERCIAL">Comercial</option>
+              <option value="LAND">Terreno</option>
+              <option value="OTHER">Outro</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="active">Status</label>
+            <select id="active" name="active" [(ngModel)]="form.active">
+              <option [ngValue]="true">Ativo (visível na vitrine)</option>
+              <option [ngValue]="false">Inativo (oculto)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="areaM2">Área (m²)</label>
+            <input id="areaM2" name="areaM2" type="number" step="0.01" min="0" [(ngModel)]="form.areaM2" />
+          </div>
+
+          <div class="field">
+            <label for="bedrooms">Quartos</label>
+            <input id="bedrooms" name="bedrooms" type="number" min="0" [(ngModel)]="form.bedrooms" />
+          </div>
+
+          <div class="field">
+            <label for="bathrooms">Banheiros</label>
+            <input id="bathrooms" name="bathrooms" type="number" min="0" [(ngModel)]="form.bathrooms" />
+          </div>
+
+          <div class="field">
+            <label for="parkingSpaces">Vagas</label>
+            <input id="parkingSpaces" name="parkingSpaces" type="number" min="0" [(ngModel)]="form.parkingSpaces" />
+          </div>
+
+          <div class="field">
+            <label for="street">Rua</label>
+            <input id="street" name="street" [(ngModel)]="form.street" />
+          </div>
+
+          <div class="field">
+            <label for="number">Número</label>
+            <input id="number" name="number" [(ngModel)]="form.number" />
+          </div>
+
+          <div class="field">
+            <label for="neighborhood">Bairro</label>
+            <input id="neighborhood" name="neighborhood" [(ngModel)]="form.neighborhood" />
+          </div>
+
+          <div class="field">
+            <label for="city">Cidade</label>
+            <input id="city" name="city" [(ngModel)]="form.city" />
+          </div>
+
+          <div class="field">
+            <label for="state">UF</label>
+            <input id="state" name="state" maxlength="2" [(ngModel)]="form.state" />
+          </div>
+
+          <div class="field">
+            <label for="zipCode">CEP</label>
+            <input id="zipCode" name="zipCode" [(ngModel)]="form.zipCode" />
+          </div>
+
+          <div class="field">
+            <label for="latitude">Latitude</label>
+            <input id="latitude" name="latitude" type="number" step="0.000001" [(ngModel)]="form.latitude" />
+          </div>
+
+          <div class="field">
+            <label for="longitude">Longitude</label>
+            <input id="longitude" name="longitude" type="number" step="0.000001" [(ngModel)]="form.longitude" />
+          </div>
+
+          <div class="field field-full">
+            <label for="description">Descrição</label>
+            <textarea id="description" name="description" rows="4" [(ngModel)]="form.description"></textarea>
+          </div>
+
+          <div class="field-full form-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">
+              {{ saving() ? 'Salvando...' : (propertyId() ? 'Salvar Alterações' : 'Criar Imóvel e Adicionar Fotos') }}
+            </button>
+          </div>
+        </form>
+
+        @if (propertyId(); as id) {
+          <section class="panel-card gallery-admin">
+            <div class="gallery-head">
+              <div>
+                <h2>Fotos ({{ images().length }}/20)</h2>
+                <p class="hint">A primeira foto é exibida como capa na vitrine.</p>
+              </div>
+              <label class="btn btn-accent btn-sm upload-btn">
+                {{ uploading() ? 'Enviando...' : '+ Enviar Fotos' }}
+                <input type="file" accept="image/*" multiple hidden [disabled]="uploading()" (change)="onFilesSelected($event, id)" />
+              </label>
             </div>
-          }
-        </section>
-      }
+
+            @if (images().length === 0) {
+              <p class="status-box">Nenhuma foto enviada ainda.</p>
+            } @else {
+              <div class="photo-grid">
+                @for (img of images(); track img.id; let idx = $index) {
+                  <div class="photo-card">
+                    <div class="photo-box">
+                      <img [src]="mediaUrl(img.url)" alt="Foto do imóvel" />
+                      @if (idx === 0) {
+                        <span class="badge badge-primary cover-badge">Capa</span>
+                      }
+                    </div>
+                    <div class="photo-controls">
+                      <button type="button" class="btn btn-outline btn-sm" [disabled]="idx === 0" (click)="move(id, idx, -1)">←</button>
+                      <button type="button" class="btn btn-outline btn-sm" [disabled]="idx === images().length - 1" (click)="move(id, idx, 1)">→</button>
+                      <button type="button" class="btn btn-danger btn-sm" (click)="removeImage(id, img.id)">Excluir</button>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+        }
+      </div>
     }
   `,
   styles: [`
-    .top-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
     h1, h2 { margin: 0; font-size: 1.35rem; }
+    .editor-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: start; }
+    .editor-grid.with-gallery { grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr); }
     .form-actions { display: flex; justify-content: flex-end; }
-    .gallery-admin { margin-top: 1.25rem; }
+    .gallery-admin { position: sticky; top: 84px; }
     .gallery-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
-    .hint { margin: 0.15rem 0 0; font-size: 0.85rem; opacity: 0.72; }
+    .hint { margin: 0.15rem 0 0; font-size: 0.84rem; color: var(--brand-muted); }
     .upload-btn { cursor: pointer; }
-    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.85rem; }
-    .photo-card { border: 1px solid rgba(15,23,42,0.12); border-radius: 10px; overflow: hidden; background: #fff; }
-    .photo-card img { width: 100%; height: 130px; object-fit: cover; display: block; }
-    .photo-controls { display: flex; justify-content: space-between; padding: 0.5rem; gap: 0.35rem; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.8rem; }
+    .photo-card { border: 1px solid var(--brand-border); border-radius: 10px; overflow: hidden; background: #fff; }
+    .photo-box { position: relative; aspect-ratio: 4 / 3; }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-badge { position: absolute; top: 0.4rem; left: 0.4rem; }
+    .photo-controls { display: flex; justify-content: space-between; padding: 0.45rem; gap: 0.3rem; }
+    @media (max-width: 1180px) { .editor-grid.with-gallery { grid-template-columns: 1fr; } .gallery-admin { position: static; } }
   `]
 })
 export class AdminPropertyFormComponent implements OnInit {
