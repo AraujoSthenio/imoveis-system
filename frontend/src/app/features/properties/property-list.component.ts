@@ -140,17 +140,39 @@ import {
       } @else {
         <div class="grid">
           @for (p of properties(); track p.id) {
-            <a [routerLink]="['/', slug(), 'imoveis', p.id]" class="card">
+            <article class="card">
               <div class="thumb-wrap">
-                @if (mediaUrl(p.coverImageUrl); as img) {
-                  <img [src]="img" [alt]="p.title" class="thumb" loading="lazy" />
-                } @else {
-                  <div class="thumb-empty">Sem foto</div>
-                }
+                <a [routerLink]="['/', slug(), 'imoveis', p.id]" class="thumb-link">
+                  @if (activePhotoUrl(p); as img) {
+                    <img [src]="img" [alt]="p.title" class="thumb" loading="lazy" />
+                  } @else {
+                    <div class="thumb-empty">Sem foto</div>
+                  }
+                </a>
                 <span class="badge badge-primary tag-top">{{ txLabel(p.transactionType) }}</span>
                 <span class="badge tag-type">{{ typeLabel(p.propertyType) }}</span>
+
+                @if (hasPrevPhoto(p)) {
+                  <button
+                    type="button"
+                    class="card-arrow left"
+                    aria-label="Foto anterior"
+                    (click)="stepCardPhoto($event, p, -1)"
+                  >‹</button>
+                }
+                @if (hasNextPhoto(p)) {
+                  <button
+                    type="button"
+                    class="card-arrow right"
+                    aria-label="Próxima foto"
+                    (click)="stepCardPhoto($event, p, 1)"
+                  >›</button>
+                }
+                @if (photoCount(p) > 1) {
+                  <span class="photo-counter">{{ photoIndex(p.id) + 1 }} / {{ photoCount(p) }}</span>
+                }
               </div>
-              <div class="card-body">
+              <a [routerLink]="['/', slug(), 'imoveis', p.id]" class="card-body">
                 <h3>{{ p.title }}</h3>
                 <p class="price">{{ p.price | currency:'BRL':'symbol':'1.0-0' }}</p>
                 @if (p.neighborhood || p.city) {
@@ -167,8 +189,8 @@ import {
                     @if (p.parkingSpaces) { <span class="spec-pill">{{ p.parkingSpaces }} vagas</span> }
                   </div>
                 }
-              </div>
-            </a>
+              </a>
+            </article>
           }
         </div>
 
@@ -212,15 +234,22 @@ import {
     .filters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr)); gap: 0.85rem; }
     .filters-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--brand-border); font-size: 0.86rem; color: var(--brand-muted); }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 305px), 1fr)); gap: 1.3rem; }
-    .card { border: 1px solid var(--brand-border); border-radius: var(--brand-radius); text-decoration: none; overflow: hidden; background: var(--brand-card); box-shadow: var(--shadow-sm); transition: transform 0.18s ease, box-shadow 0.18s ease; display: flex; flex-direction: column; }
+    .card { border: 1px solid var(--brand-border); border-radius: var(--brand-radius); overflow: hidden; background: var(--brand-card); box-shadow: var(--shadow-sm); transition: transform 0.18s ease, box-shadow 0.18s ease; display: flex; flex-direction: column; }
     .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
     .thumb-wrap { position: relative; aspect-ratio: 16 / 10; background: color-mix(in srgb, var(--brand-ink) 6%, transparent); overflow: hidden; }
+    .thumb-link { display: block; width: 100%; height: 100%; }
     .thumb { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
     .card:hover .thumb { transform: scale(1.03); }
     .thumb-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--brand-muted); font-size: 0.88rem; }
-    .tag-top { position: absolute; top: 0.7rem; left: 0.7rem; }
-    .tag-type { position: absolute; top: 0.7rem; right: 0.7rem; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(4px); }
-    .card-body { padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; flex: 1; }
+    .tag-top { position: absolute; top: 0.7rem; left: 0.7rem; pointer-events: none; }
+    .tag-type { position: absolute; top: 0.7rem; right: 0.7rem; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(4px); pointer-events: none; }
+    .card-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(15, 23, 42, 0.38); backdrop-filter: blur(6px); color: #ffffff; font-size: 1.25rem; line-height: 1; display: grid; place-items: center; cursor: pointer; opacity: 0.72; transition: opacity 0.18s ease, background-color 0.18s ease, transform 0.15s ease; }
+    .card-arrow.left { left: 0.55rem; }
+    .card-arrow.right { right: 0.55rem; }
+    .card:hover .card-arrow { opacity: 0.95; }
+    .card-arrow:hover { opacity: 1; background: rgba(15, 23, 42, 0.65); transform: translateY(-50%) scale(1.06); }
+    .photo-counter { position: absolute; bottom: 0.55rem; right: 0.65rem; padding: 0.14rem 0.52rem; border-radius: 999px; background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px); color: #ffffff; font-size: 0.72rem; font-weight: 600; pointer-events: none; }
+    .card-body { padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; flex: 1; text-decoration: none; color: inherit; }
     .card-body h3 { margin: 0; font-size: 1.06rem; line-height: 1.3; }
     .price { margin: 0; font-size: 1.28rem; font-weight: 800; color: var(--brand-primary); }
     .meta { margin: 0; font-size: 0.86rem; color: var(--brand-muted); }
@@ -246,6 +275,7 @@ export class PropertyListComponent implements OnInit, OnDestroy {
   minBedrooms = signal<number | null>(null);
   maxPrice = signal<number | null>(null);
   currentPage = signal(0);
+  photoIndices = signal<Record<string, number>>({});
 
   hasFilters = computed(() =>
     Boolean(
@@ -343,6 +373,41 @@ export class PropertyListComponent implements OnInit, OnDestroy {
   mediaUrl = resolveMediaUrl;
   txLabel = transactionLabel;
   typeLabel = propertyTypeLabel;
+
+  photoCount(property: Property): number {
+    return property.images?.length ?? 0;
+  }
+
+  photoIndex(propertyId: string): number {
+    return this.photoIndices()[propertyId] ?? 0;
+  }
+
+  hasPrevPhoto(property: Property): boolean {
+    return this.photoCount(property) > 1 && this.photoIndex(property.id) > 0;
+  }
+
+  hasNextPhoto(property: Property): boolean {
+    const total = this.photoCount(property);
+    return total > 1 && this.photoIndex(property.id) < total - 1;
+  }
+
+  activePhotoUrl(property: Property): string | null {
+    const images = property.images ?? [];
+    if (images.length > 0) {
+      const idx = Math.min(this.photoIndex(property.id), images.length - 1);
+      return resolveMediaUrl(images[idx]?.url);
+    }
+    return resolveMediaUrl(property.coverImageUrl);
+  }
+
+  stepCardPhoto(event: Event, property: Property, delta: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    const total = this.photoCount(property);
+    if (total <= 1) return;
+    const next = Math.max(0, Math.min(total - 1, this.photoIndex(property.id) + delta));
+    this.photoIndices.update((map) => ({ ...map, [property.id]: next }));
+  }
 
   whatsLink(agency: Agency): string | null {
     return whatsappLink(agency.whatsapp ?? agency.phone, `Olá! Vi o catálogo da ${agency.name}.`);
