@@ -68,6 +68,17 @@ class TestDataSeederTest {
                 .andExpect(jsonPath("$.content", hasSize(5)))
                 .andReturn();
 
+        // Filtros por Venda (4) e Aluguel (3) incluem os imóveis com ambas as modalidades
+        mockMvc.perform(get("/api/public/agencies/aurora-imoveis/properties")
+                        .param("transactionType", "SALE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(4)));
+
+        mockMvc.perform(get("/api/public/agencies/aurora-imoveis/properties")
+                        .param("transactionType", "RENT"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(3)));
+
         String coverUrl = objectMapper.readTree(publicResult.getResponse().getContentAsByteArray())
                 .path("content").get(0).path("coverImageUrl").asText();
 
@@ -96,6 +107,8 @@ class TestDataSeederTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalProperties").value(6))
                 .andExpect(jsonPath("$.activeProperties").value(5))
+                .andExpect(jsonPath("$.forSale").value(4))
+                .andExpect(jsonPath("$.forRent").value(3))
                 .andExpect(jsonPath("$.teamCount").value(2));
     }
 }

@@ -73,8 +73,9 @@ export interface Property {
   id: string;
   title: string;
   description?: string;
-  price: number;
-  transactionType: TransactionType;
+  transactionTypes: TransactionType[];
+  salePrice?: number | null;
+  rentPrice?: number | null;
   propertyType: PropertyType;
   areaM2?: number;
   bedrooms?: number;
@@ -102,8 +103,9 @@ export interface Property {
 export interface PropertyPayload {
   title: string;
   description?: string | null;
-  price: number;
-  transactionType: TransactionType;
+  transactionTypes: TransactionType[];
+  salePrice?: number | null;
+  rentPrice?: number | null;
   propertyType: PropertyType;
   areaM2?: number | null;
   bedrooms?: number | null;

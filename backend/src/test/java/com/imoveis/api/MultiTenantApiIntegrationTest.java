@@ -150,17 +150,30 @@ class MultiTenantApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_JPEG));
 
-        // 6. Valida constraint de coordenadas parciais e cria imóvel pelo AGENT
+        // 6. Valida constraint de coordenadas, regras de valor por modalidade e cria imóvel pelo AGENT
         mockMvc.perform(post("/api/agency/properties")
                         .header("Authorization", "Bearer " + agentToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "title":"Casa incompleta",
-                                  "price":350000,
-                                  "transactionType":"SALE",
+                                  "salePrice":350000,
+                                  "transactionTypes":["SALE"],
                                   "propertyType":"HOUSE",
                                   "latitude":-25.4284
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/agency/properties")
+                        .header("Authorization", "Bearer " + agentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title":"Sem valor de aluguel",
+                                  "salePrice":350000,
+                                  "transactionTypes":["SALE","RENT"],
+                                  "propertyType":"HOUSE"
                                 }
                                 """))
                 .andExpect(status().isBadRequest());
@@ -172,8 +185,8 @@ class MultiTenantApiIntegrationTest {
                                 {
                                   "title":"Apartamento Batel",
                                   "description":"3 suítes com varanda",
-                                  "price":890000,
-                                  "transactionType":"SALE",
+                                  "salePrice":890000,
+                                  "transactionTypes":["SALE"],
                                   "propertyType":"APARTMENT",
                                   "areaM2":125.5,
                                   "bedrooms":3,
@@ -188,9 +201,39 @@ class MultiTenantApiIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.state").value("PR"))
+                .andExpect(jsonPath("$.transactionTypes", hasSize(1)))
+                .andExpect(jsonPath("$.salePrice").value(890000))
                 .andReturn();
 
         String propertyId = readJson(propResult).path("id").asText();
+
+        // Atualiza para Venda + Aluguel com dois valores distintos
+        mockMvc.perform(put("/api/agency/properties/{id}", propertyId)
+                        .header("Authorization", "Bearer " + agentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "title":"Apartamento Batel",
+                                  "description":"3 suítes com varanda",
+                                  "salePrice":890000,
+                                  "rentPrice":4500,
+                                  "transactionTypes":["SALE","RENT"],
+                                  "propertyType":"APARTMENT",
+                                  "areaM2":125.5,
+                                  "bedrooms":3,
+                                  "bathrooms":4,
+                                  "parkingSpaces":2,
+                                  "neighborhood":"Batel",
+                                  "city":"Curitiba",
+                                  "state":"pr",
+                                  "latitude":-25.4411,
+                                  "longitude":-49.2816
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.transactionTypes", hasSize(2)))
+                .andExpect(jsonPath("$.salePrice").value(890000))
+                .andExpect(jsonPath("$.rentPrice").value(4500));
 
         // 7. Upload e reordenação de 2 fotos
         MockMultipartFile photo1 = new MockMultipartFile("file", "p1.png", "image/png", createPngBytes(800, 600));
@@ -236,7 +279,15 @@ class MultiTenantApiIntegrationTest {
                         .param("transactionType", "SALE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].salePrice").value(890000))
+                .andExpect(jsonPath("$.content[0].rentPrice").value(4500))
                 .andExpect(jsonPath("$.content[0].coverImageUrl").value("/api/media/properties/" + img2Id));
+
+        mockMvc.perform(get("/api/public/agencies/norte-imoveis/properties")
+                        .param("transactionType", "RENT")
+                        .param("maxPrice", "5000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)));
 
         mockMvc.perform(get("/api/public/agencies/sul-imoveis/properties"))
                 .andExpect(status().isOk())

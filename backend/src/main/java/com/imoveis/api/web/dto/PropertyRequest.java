@@ -5,15 +5,18 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.util.Set;
 
 public record PropertyRequest(
         @NotBlank @Size(max = 200) String title,
         String description,
-        @NotNull @DecimalMin("0.01") BigDecimal price,
-        @NotNull Property.TransactionType transactionType,
+        @NotEmpty Set<Property.TransactionType> transactionTypes,
+        @DecimalMin("0.01") BigDecimal salePrice,
+        @DecimalMin("0.01") BigDecimal rentPrice,
         @NotNull Property.PropertyType propertyType,
         @DecimalMin("0.0") BigDecimal areaM2,
         @Min(0) Integer bedrooms,

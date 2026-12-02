@@ -83,11 +83,26 @@ import {
         <aside class="detail-aside">
           <div class="panel-card sticky-card">
             <div class="badges">
-              <span class="badge badge-primary">{{ txLabel(p.transactionType) }}</span>
+              @for (tx of p.transactionTypes; track tx) {
+                <span class="badge badge-primary">{{ txLabel(tx) }}</span>
+              }
               <span class="badge">{{ typeLabel(p.propertyType) }}</span>
             </div>
             <h1>{{ p.title }}</h1>
-            <p class="price">{{ p.price | currency:'BRL':'symbol':'1.0-0' }}</p>
+            <div class="price-stack">
+              @if (p.salePrice != null) {
+                <div class="price-box">
+                  <span class="price-label">Valor da venda</span>
+                  <p class="price">{{ p.salePrice | currency:'BRL':'symbol':'1.0-0' }}</p>
+                </div>
+              }
+              @if (p.rentPrice != null) {
+                <div class="price-box">
+                  <span class="price-label">Valor do aluguel</span>
+                  <p class="price">{{ p.rentPrice | currency:'BRL':'symbol':'1.0-0' }}<small>/mês</small></p>
+                </div>
+              }
+            </div>
 
             @if (p.city || p.neighborhood || p.street) {
               <div class="location-box">
@@ -150,7 +165,9 @@ import {
     .sticky-card { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 1rem; }
     .badges { display: flex; gap: 0.45rem; flex-wrap: wrap; }
     h1 { margin: 0; font-size: clamp(1.28rem, 2vw, 1.65rem); line-height: 1.25; }
-    .price { font-size: clamp(1.55rem, 2.2vw, 2rem); font-weight: 800; color: var(--brand-primary); margin: 0; }
+    .price-box { padding: 0.7rem 0.85rem; border-radius: 10px; background: var(--brand-surface); border: 1px solid var(--brand-border); }
+    .price { font-size: clamp(1.45rem, 2vw, 1.85rem); font-weight: 800; color: var(--brand-primary); margin: 0.1rem 0 0; }
+    .price small { font-size: 0.85rem; font-weight: 600; color: var(--brand-muted); margin-left: 0.2rem; }
     .location-box { padding: 0.9rem; border-radius: 10px; background: var(--brand-surface); border: 1px solid var(--brand-border); }
     .location-box strong { font-size: 0.82rem; color: var(--brand-muted); }
     .location-box p { margin: 0.3rem 0 0.65rem; font-size: 0.92rem; }

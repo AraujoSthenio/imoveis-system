@@ -94,7 +94,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property garden = createProperty(aurora, owner, "Apartamento Garden em Pinheiros",
                 "Amplo garden com área externa privativa, cozinha integrada e acabamento em madeira.",
-                new BigDecimal("1250000.00"), Property.TransactionType.SALE, Property.PropertyType.APARTMENT,
+                new BigDecimal("1250000.00"), new BigDecimal("6200.00"), Property.PropertyType.APARTMENT,
                 new BigDecimal("118.00"), 3, 3, 2,
                 "Rua Teodoro Sampaio", "1020", "Pinheiros", "São Paulo", "SP", "05406-050",
                 new BigDecimal("-23.566500"), new BigDecimal("-46.691400"), true);
@@ -106,7 +106,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property duplex = createProperty(aurora, agent, "Cobertura Duplex Vista Parque",
                 "Cobertura iluminada próximo ao Ibirapuera com terraço gourmet e vista panorâmica.",
-                new BigDecimal("2480000.00"), Property.TransactionType.SALE, Property.PropertyType.APARTMENT,
+                new BigDecimal("2480000.00"), null, Property.PropertyType.APARTMENT,
                 new BigDecimal("210.00"), 4, 4, 3,
                 "Av. República do Líbano", "880", "Moema", "São Paulo", "SP", "04502-001",
                 new BigDecimal("-23.587400"), new BigDecimal("-46.657600"), true);
@@ -117,7 +117,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property commercial = createProperty(aurora, agent, "Conjunto Comercial Faria Lima",
                 "Laje corporativa pronta para ocupação com 2 salas de reunião e recepção.",
-                new BigDecimal("9500.00"), Property.TransactionType.RENT, Property.PropertyType.COMMERCIAL,
+                new BigDecimal("1650000.00"), new BigDecimal("9500.00"), Property.PropertyType.COMMERCIAL,
                 new BigDecimal("145.00"), 0, 2, 3,
                 "Av. Brigadeiro Faria Lima", "2355", "Jardim Paulistano", "São Paulo", "SP", "01452-000",
                 new BigDecimal("-23.575200"), new BigDecimal("-46.687300"), true);
@@ -128,7 +128,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property house = createProperty(aurora, owner, "Casa de Vila Reformada",
                 "Casa charmosa em vila fechada com quintal arborizado e home office.",
-                new BigDecimal("6800.00"), Property.TransactionType.RENT, Property.PropertyType.HOUSE,
+                null, new BigDecimal("6800.00"), Property.PropertyType.HOUSE,
                 new BigDecimal("160.00"), 3, 3, 2,
                 "Rua Harmonia", "310", "Vila Madalena", "São Paulo", "SP", "05435-000",
                 null, null, true);
@@ -138,7 +138,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property land = createProperty(aurora, owner, "Terreno Urbano em Alto de Pinheiros",
                 "Lote plano com frente de 14 metros em rua residencial arborizada.",
-                new BigDecimal("1850000.00"), Property.TransactionType.SALE, Property.PropertyType.LAND,
+                new BigDecimal("1850000.00"), null, Property.PropertyType.LAND,
                 new BigDecimal("420.00"), null, null, null,
                 "Av. Pedroso de Morais", "1900", "Alto de Pinheiros", "São Paulo", "SP", "05420-003",
                 null, null, true);
@@ -148,7 +148,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         createProperty(aurora, agent, "Studio Mobiliado (Rascunho Inativo)",
                 "Imóvel desativado para validar filtro de status no painel administrativo.",
-                new BigDecimal("3400.00"), Property.TransactionType.RENT, Property.PropertyType.APARTMENT,
+                null, new BigDecimal("3400.00"), Property.PropertyType.APARTMENT,
                 new BigDecimal("38.00"), 1, 1, 0,
                 "Rua Augusta", "1500", "Consolação", "São Paulo", "SP", "01304-001",
                 null, null, false);
@@ -183,7 +183,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property beachHouse = createProperty(marAzul, owner, "Casa Pé na Areia em Jurerê",
                 "Residência contemporânea a poucos passos do mar com piscina aquecida e deck.",
-                new BigDecimal("4600000.00"), Property.TransactionType.SALE, Property.PropertyType.HOUSE,
+                new BigDecimal("4600000.00"), null, Property.PropertyType.HOUSE,
                 new BigDecimal("340.00"), 4, 5, 4,
                 "Av. dos Merlins", "400", "Jurerê", "Florianópolis", "SC", "88053-370",
                 new BigDecimal("-27.438900"), new BigDecimal("-48.498600"), true);
@@ -195,7 +195,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property seaApt = createProperty(marAzul, owner, "Apartamento Vista Mar Beira-Mar",
                 "Varanda com vista para a baía norte, duas suítes e condomínio completo.",
-                new BigDecimal("7200.00"), Property.TransactionType.RENT, Property.PropertyType.APARTMENT,
+                new BigDecimal("1480000.00"), new BigDecimal("7200.00"), Property.PropertyType.APARTMENT,
                 new BigDecimal("110.00"), 2, 2, 2,
                 "Av. Jornalista Rubens de Arruda Ramos", "2100", "Centro", "Florianópolis", "SC", "88015-702",
                 new BigDecimal("-27.584400"), new BigDecimal("-48.545300"), true);
@@ -206,7 +206,7 @@ public class TestDataSeeder implements ApplicationRunner {
 
         Property office = createProperty(marAzul, owner, "Sala Térrea Comercial Centro",
                 "Excelente visibilidade para clínica, escritório ou showroom.",
-                new BigDecimal("4100.00"), Property.TransactionType.RENT, Property.PropertyType.COMMERCIAL,
+                null, new BigDecimal("4100.00"), Property.PropertyType.COMMERCIAL,
                 new BigDecimal("75.00"), 0, 1, 1,
                 "Rua Bocaiúva", "1950", "Centro", "Florianópolis", "SC", "88015-902",
                 null, null, true);
@@ -231,8 +231,8 @@ public class TestDataSeeder implements ApplicationRunner {
             User owner,
             String title,
             String description,
-            BigDecimal price,
-            Property.TransactionType transactionType,
+            BigDecimal salePrice,
+            BigDecimal rentPrice,
             Property.PropertyType propertyType,
             BigDecimal areaM2,
             Integer bedrooms,
@@ -252,8 +252,10 @@ public class TestDataSeeder implements ApplicationRunner {
         p.setOwner(owner);
         p.setTitle(title);
         p.setDescription(description);
-        p.setPrice(price);
-        p.setTransactionType(transactionType);
+        p.setForSale(salePrice != null);
+        p.setSalePrice(salePrice);
+        p.setForRent(rentPrice != null);
+        p.setRentPrice(rentPrice);
         p.setPropertyType(propertyType);
         p.setAreaM2(areaM2);
         p.setBedrooms(bedrooms);

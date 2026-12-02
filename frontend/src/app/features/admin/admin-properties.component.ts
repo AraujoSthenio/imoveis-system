@@ -62,7 +62,9 @@ import { extractErrorMessage, propertyTypeLabel, resolveMediaUrl, transactionLab
               }
               <div class="item-info">
                 <div class="badges">
-                  <span class="badge badge-primary">{{ txLabel(p.transactionType) }}</span>
+                  @for (tx of p.transactionTypes; track tx) {
+                    <span class="badge badge-primary">{{ txLabel(tx) }}</span>
+                  }
                   <span class="badge">{{ typeLabel(p.propertyType) }}</span>
                   @if (!p.active) {
                     <span class="badge badge-inactive">Inativo</span>
@@ -70,7 +72,13 @@ import { extractErrorMessage, propertyTypeLabel, resolveMediaUrl, transactionLab
                 </div>
                 <h3>{{ p.title }}</h3>
                 <p class="item-meta">
-                  <strong class="price-text">{{ p.price | currency:'BRL':'symbol':'1.0-0' }}</strong>
+                  @if (p.salePrice != null) {
+                    <strong class="price-text">Venda: {{ p.salePrice | currency:'BRL':'symbol':'1.0-0' }}</strong>
+                  }
+                  @if (p.salePrice != null && p.rentPrice != null) { · }
+                  @if (p.rentPrice != null) {
+                    <strong class="price-text">Aluguel: {{ p.rentPrice | currency:'BRL':'symbol':'1.0-0' }}/mês</strong>
+                  }
                   @if (p.city) { · {{ p.city }}@if (p.state) { / {{ p.state }} } }
                   · {{ p.images.length }} foto(s)
                 </p>

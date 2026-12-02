@@ -35,18 +35,33 @@ import { extractErrorMessage, resolveMediaUrl } from '../../core/api.utils';
             <input id="title" name="title" required maxlength="200" [(ngModel)]="form.title" />
           </div>
 
-          <div class="field">
-            <label for="price">Preço (R$) *</label>
-            <input id="price" name="price" type="number" step="0.01" min="0.01" required [(ngModel)]="form.price" />
+          <div class="field field-full">
+            <label>Tipos de negócio * (selecione 1 ou ambos)</label>
+            <div class="tx-toggles">
+              <label class="tx-pill" [class.selected]="forSale">
+                <input type="checkbox" name="forSale" [(ngModel)]="forSale" />
+                <span>Venda</span>
+              </label>
+              <label class="tx-pill" [class.selected]="forRent">
+                <input type="checkbox" name="forRent" [(ngModel)]="forRent" />
+                <span>Aluguel</span>
+              </label>
+            </div>
           </div>
 
-          <div class="field">
-            <label for="transactionType">Negócio *</label>
-            <select id="transactionType" name="transactionType" [(ngModel)]="form.transactionType">
-              <option value="SALE">Venda</option>
-              <option value="RENT">Aluguel</option>
-            </select>
-          </div>
+          @if (forSale) {
+            <div class="field">
+              <label for="salePrice">Valor da Venda (R$) *</label>
+              <input id="salePrice" name="salePrice" type="number" step="0.01" min="0.01" required [(ngModel)]="form.salePrice" />
+            </div>
+          }
+
+          @if (forRent) {
+            <div class="field">
+              <label for="rentPrice">Valor do Aluguel (R$/mês) *</label>
+              <input id="rentPrice" name="rentPrice" type="number" step="0.01" min="0.01" required [(ngModel)]="form.rentPrice" />
+            </div>
+          }
 
           <div class="field">
             <label for="propertyType">Tipo *</label>
@@ -183,6 +198,10 @@ import { extractErrorMessage, resolveMediaUrl } from '../../core/api.utils';
     h1, h2 { margin: 0; font-size: 1.35rem; }
     .editor-grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; align-items: start; }
     .editor-grid.with-gallery { grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr); }
+    .tx-toggles { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .tx-pill { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.95rem; border-radius: 10px; border: 1px solid var(--brand-border); background: #fff; cursor: pointer; font-size: 0.92rem; font-weight: 600; color: var(--brand-ink); transition: border-color 0.15s, background-color 0.15s; }
+    .tx-pill.selected { border-color: var(--brand-primary); background: var(--brand-primary-soft); color: var(--brand-primary); }
+    .tx-pill input { width: auto; accent-color: var(--brand-primary); }
     .form-actions { display: flex; justify-content: flex-end; }
     .gallery-admin { position: sticky; top: 84px; }
     .gallery-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
@@ -210,11 +229,15 @@ export class AdminPropertyFormComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
+  forSale = true;
+  forRent = false;
+
   form: PropertyPayload = {
     title: '',
     description: '',
-    price: 0,
-    transactionType: 'SALE' as TransactionType,
+    transactionTypes: ['SALE'],
+    salePrice: null,
+    rentPrice: null,
     propertyType: 'APARTMENT' as PropertyType,
     areaM2: null,
     bedrooms: null,
@@ -240,6 +263,24 @@ export class AdminPropertyFormComponent implements OnInit {
   }
 
   save(): void {
+    const transactionTypes: TransactionType[] = [];
+    if (this.forSale) transactionTypes.push('SALE');
+    if (this.forRent) transactionTypes.push('RENT');
+    if (transactionTypes.length === 0) {
+      this.error.set('Selecione pelo menos um tipo de negócio (Venda ou Aluguel).');
+      return;
+    }
+    const salePrice = this.forSale && this.form.salePrice != null ? Number(this.form.salePrice) : null;
+    const rentPrice = this.forRent && this.form.rentPrice != null ? Number(this.form.rentPrice) : null;
+    if (this.forSale && (!salePrice || salePrice <= 0)) {
+      this.error.set('Informe um valor da venda válido.');
+      return;
+    }
+    if (this.forRent && (!rentPrice || rentPrice <= 0)) {
+      this.error.set('Informe um valor do aluguel válido.');
+      return;
+    }
+
     this.saving.set(true);
     this.error.set(null);
     this.success.set(null);
@@ -247,7 +288,9 @@ export class AdminPropertyFormComponent implements OnInit {
     const payload: PropertyPayload = {
       ...this.form,
       title: this.form.title.trim(),
-      price: Number(this.form.price)
+      transactionTypes,
+      salePrice,
+      rentPrice
     };
 
     const existingId = this.propertyId();
@@ -339,11 +382,15 @@ export class AdminPropertyFormComponent implements OnInit {
   }
 
   private applyLoaded(p: Property): void {
+    const types = p.transactionTypes ?? [];
+    this.forSale = types.includes('SALE');
+    this.forRent = types.includes('RENT');
     this.form = {
       title: p.title,
       description: p.description ?? '',
-      price: p.price,
-      transactionType: p.transactionType,
+      transactionTypes: types,
+      salePrice: p.salePrice ?? null,
+      rentPrice: p.rentPrice ?? null,
       propertyType: p.propertyType,
       areaM2: p.areaM2 ?? null,
       bedrooms: p.bedrooms ?? null,

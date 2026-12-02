@@ -149,7 +149,11 @@ import {
                     <div class="thumb-empty">Sem foto</div>
                   }
                 </a>
-                <span class="badge badge-primary tag-top">{{ txLabel(p.transactionType) }}</span>
+                <div class="tag-top-group">
+                  @for (tx of p.transactionTypes; track tx) {
+                    <span class="badge badge-primary">{{ txLabel(tx) }}</span>
+                  }
+                </div>
                 <span class="badge tag-type">{{ typeLabel(p.propertyType) }}</span>
 
                 @if (hasPrevPhoto(p)) {
@@ -174,7 +178,20 @@ import {
               </div>
               <a [routerLink]="['/', slug(), 'imoveis', p.id]" class="card-body">
                 <h3>{{ p.title }}</h3>
-                <p class="price">{{ p.price | currency:'BRL':'symbol':'1.0-0' }}</p>
+                <div class="price-stack">
+                  @if (p.salePrice != null) {
+                    <div class="price-row">
+                      @if (p.rentPrice != null) { <span class="price-label">Venda</span> }
+                      <strong class="price">{{ p.salePrice | currency:'BRL':'symbol':'1.0-0' }}</strong>
+                    </div>
+                  }
+                  @if (p.rentPrice != null) {
+                    <div class="price-row">
+                      @if (p.salePrice != null) { <span class="price-label">Aluguel</span> }
+                      <strong class="price">{{ p.rentPrice | currency:'BRL':'symbol':'1.0-0' }}<small>/mês</small></strong>
+                    </div>
+                  }
+                </div>
                 @if (p.neighborhood || p.city) {
                   <p class="meta">
                     @if (p.neighborhood) { {{ p.neighborhood }} }
@@ -241,7 +258,7 @@ import {
     .thumb { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.3s ease; }
     .card:hover .thumb { transform: scale(1.03); }
     .thumb-empty { width: 100%; height: 100%; display: grid; place-items: center; color: var(--brand-muted); font-size: 0.88rem; }
-    .tag-top { position: absolute; top: 0.7rem; left: 0.7rem; pointer-events: none; }
+    .tag-top-group { position: absolute; top: 0.7rem; left: 0.7rem; display: flex; gap: 0.35rem; flex-wrap: wrap; pointer-events: none; }
     .tag-type { position: absolute; top: 0.7rem; right: 0.7rem; background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(4px); pointer-events: none; }
     .card-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(15, 23, 42, 0.38); backdrop-filter: blur(6px); color: #ffffff; font-size: 1.25rem; line-height: 1; display: grid; place-items: center; cursor: pointer; opacity: 0.72; transition: opacity 0.18s ease, background-color 0.18s ease, transform 0.15s ease; }
     .card-arrow.left { left: 0.55rem; }
@@ -251,7 +268,8 @@ import {
     .photo-counter { position: absolute; bottom: 0.55rem; right: 0.65rem; padding: 0.14rem 0.52rem; border-radius: 999px; background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(4px); color: #ffffff; font-size: 0.72rem; font-weight: 600; pointer-events: none; }
     .card-body { padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; flex: 1; text-decoration: none; color: inherit; }
     .card-body h3 { margin: 0; font-size: 1.06rem; line-height: 1.3; }
-    .price { margin: 0; font-size: 1.28rem; font-weight: 800; color: var(--brand-primary); }
+    .price { margin: 0; font-size: 1.22rem; font-weight: 800; color: var(--brand-primary); }
+    .price small { font-size: 0.78rem; font-weight: 600; color: var(--brand-muted); margin-left: 0.15rem; }
     .meta { margin: 0; font-size: 0.86rem; color: var(--brand-muted); }
     .specs-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: auto; padding-top: 0.4rem; }
   `]

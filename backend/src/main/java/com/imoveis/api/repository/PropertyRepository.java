@@ -21,7 +21,9 @@ public interface PropertyRepository extends JpaRepository<Property, UUID>, JpaSp
 
     long countByAgency_IdAndActiveTrue(UUID agencyId);
 
-    long countByAgency_IdAndActiveTrueAndTransactionType(UUID agencyId, Property.TransactionType transactionType);
+    long countByAgency_IdAndActiveTrueAndForSaleTrue(UUID agencyId);
+
+    long countByAgency_IdAndActiveTrueAndForRentTrue(UUID agencyId);
 
     @Modifying
     @Query("update Property p set p.owner = null where p.owner.id = :ownerId")

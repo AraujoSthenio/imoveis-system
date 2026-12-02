@@ -2,8 +2,10 @@ package com.imoveis.api.service;
 
 import com.imoveis.api.domain.Agency;
 import com.imoveis.api.domain.Property;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -54,8 +56,8 @@ public final class PropertySpecifications {
     }
 
     private static void appendCommonFilters(
-            jakarta.persistence.criteria.Root<Property> root,
-            jakarta.persistence.criteria.CriteriaBuilder cb,
+            Root<Property> root,
+            CriteriaBuilder cb,
             List<Predicate> predicates,
             String city,
             Property.TransactionType transactionType,
@@ -68,17 +70,18 @@ public final class PropertySpecifications {
         if (cleanCity != null) {
             predicates.add(cb.like(cb.lower(root.get("city")), "%" + cleanCity + "%"));
         }
-        if (transactionType != null) {
-            predicates.add(cb.equal(root.get("transactionType"), transactionType));
+        if (transactionType == Property.TransactionType.SALE) {
+            predicates.add(priceMatch(root, cb, "forSale", "salePrice", minPrice, maxPrice));
+        } else if (transactionType == Property.TransactionType.RENT) {
+            predicates.add(priceMatch(root, cb, "forRent", "rentPrice", minPrice, maxPrice));
+        } else if (minPrice != null || maxPrice != null) {
+            predicates.add(cb.or(
+                    priceMatch(root, cb, "forSale", "salePrice", minPrice, maxPrice),
+                    priceMatch(root, cb, "forRent", "rentPrice", minPrice, maxPrice)
+            ));
         }
         if (propertyType != null) {
             predicates.add(cb.equal(root.get("propertyType"), propertyType));
-        }
-        if (minPrice != null) {
-            predicates.add(cb.greaterThanOrEqualTo(root.get("price"), minPrice));
-        }
-        if (maxPrice != null) {
-            predicates.add(cb.lessThanOrEqualTo(root.get("price"), maxPrice));
         }
         if (minBedrooms != null) {
             predicates.add(cb.greaterThanOrEqualTo(root.get("bedrooms"), minBedrooms));
@@ -92,5 +95,22 @@ public final class PropertySpecifications {
                     cb.like(cb.lower(cb.coalesce(root.get("city"), "")), pattern)
             ));
         }
+    }
+
+    private static Predicate priceMatch(
+            Root<Property> root,
+            CriteriaBuilder cb,
+            String flagField,
+            String priceField,
+            BigDecimal minPrice,
+            BigDecimal maxPrice) {
+        Predicate match = cb.isTrue(root.get(flagField));
+        if (minPrice != null) {
+            match = cb.and(match, cb.greaterThanOrEqualTo(root.get(priceField), minPrice));
+        }
+        if (maxPrice != null) {
+            match = cb.and(match, cb.lessThanOrEqualTo(root.get(priceField), maxPrice));
+        }
+        return match;
     }
 }

@@ -186,10 +186,28 @@ public class PropertyService {
                     HttpStatus.BAD_REQUEST,
                     "Informe latitude e longitude juntas ou deixe ambas em branco");
         }
+        boolean forSale = req.transactionTypes() != null
+                && req.transactionTypes().contains(Property.TransactionType.SALE);
+        boolean forRent = req.transactionTypes() != null
+                && req.transactionTypes().contains(Property.TransactionType.RENT);
+        if (!forSale && !forRent) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Selecione pelo menos um tipo de negócio (venda ou aluguel)");
+        }
+        if (forSale && (req.salePrice() == null || req.salePrice().compareTo(BigDecimal.ZERO) <= 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o valor da venda");
+        }
+        if (forRent && (req.rentPrice() == null || req.rentPrice().compareTo(BigDecimal.ZERO) <= 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o valor do aluguel");
+        }
+
         p.setTitle(Texts.clean(req.title()));
         p.setDescription(Texts.clean(req.description()));
-        p.setPrice(req.price());
-        p.setTransactionType(req.transactionType());
+        p.setForSale(forSale);
+        p.setSalePrice(forSale ? req.salePrice() : null);
+        p.setForRent(forRent);
+        p.setRentPrice(forRent ? req.rentPrice() : null);
         p.setPropertyType(req.propertyType());
         p.setAreaM2(req.areaM2());
         p.setBedrooms(req.bedrooms());

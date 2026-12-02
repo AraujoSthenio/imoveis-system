@@ -37,12 +37,17 @@ public class Property extends AuditableEntity {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @Column(nullable = false, precision = 14, scale = 2)
-    private BigDecimal price;
+    @Column(name = "for_sale", nullable = false)
+    private Boolean forSale = false;
 
-    @Column(nullable = false, length = 20)
-    @Enumerated(EnumType.STRING)
-    private TransactionType transactionType;
+    @Column(name = "for_rent", nullable = false)
+    private Boolean forRent = false;
+
+    @Column(name = "sale_price", precision = 14, scale = 2)
+    private BigDecimal salePrice;
+
+    @Column(name = "rent_price", precision = 14, scale = 2)
+    private BigDecimal rentPrice;
 
     @Column(nullable = false, length = 30)
     @Enumerated(EnumType.STRING)
@@ -94,6 +99,17 @@ public class Property extends AuditableEntity {
     @OrderBy("sortOrder ASC, id ASC")
     @BatchSize(size = 24)
     private List<PropertyImage> images = new ArrayList<>();
+
+    public List<TransactionType> getTransactionTypes() {
+        List<TransactionType> types = new ArrayList<>(2);
+        if (Boolean.TRUE.equals(forSale)) {
+            types.add(TransactionType.SALE);
+        }
+        if (Boolean.TRUE.equals(forRent)) {
+            types.add(TransactionType.RENT);
+        }
+        return types;
+    }
 
     public enum TransactionType {
         SALE, RENT

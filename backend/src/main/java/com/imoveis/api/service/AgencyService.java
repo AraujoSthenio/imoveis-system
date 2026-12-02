@@ -64,8 +64,8 @@ public class AgencyService {
         return new AgencySummaryResponse(
                 propertyRepository.countByAgency_Id(agencyId),
                 propertyRepository.countByAgency_IdAndActiveTrue(agencyId),
-                propertyRepository.countByAgency_IdAndActiveTrueAndTransactionType(agencyId, Property.TransactionType.SALE),
-                propertyRepository.countByAgency_IdAndActiveTrueAndTransactionType(agencyId, Property.TransactionType.RENT),
+                propertyRepository.countByAgency_IdAndActiveTrueAndForSaleTrue(agencyId),
+                propertyRepository.countByAgency_IdAndActiveTrueAndForRentTrue(agencyId),
                 userRepository.countByAgency_Id(agencyId)
         );
     }
