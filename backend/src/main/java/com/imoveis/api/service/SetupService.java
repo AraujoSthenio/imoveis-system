@@ -79,7 +79,7 @@ public class SetupService {
         return new AuthResponse(
                 token,
                 AuthUserDto.from(savedOwner),
-                AgencyResponse.from(savedAgency, false)
+                AgencyResponse.from(savedAgency, null)
         );
     }
 }

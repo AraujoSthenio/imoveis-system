@@ -2,8 +2,9 @@ package com.imoveis.api.service;
 
 import com.imoveis.api.domain.Property;
 import com.imoveis.api.domain.PropertyImage;
-import com.imoveis.api.domain.PropertyImageBlob;
 import com.imoveis.api.domain.User;
+import com.imoveis.api.media.MediaStorage;
+import com.imoveis.api.media.MediaStorageRouter;
 import com.imoveis.api.repository.PropertyImageBlobRepository;
 import com.imoveis.api.repository.PropertyImageRepository;
 import com.imoveis.api.repository.PropertyRepository;
@@ -36,6 +37,7 @@ public class PropertyService {
     private final PropertyImageRepository propertyImageRepository;
     private final PropertyImageBlobRepository propertyImageBlobRepository;
     private final ImageProcessor imageProcessor;
+    private final MediaStorageRouter mediaStorage;
     private final StaffSession staffSession;
 
     @Transactional(readOnly = true)
@@ -121,22 +123,41 @@ public class PropertyService {
         }
 
         ImageProcessor.Processed processed = imageProcessor.process(file, PROPERTY_IMAGE_MAX_EDGE);
-        int nextOrder = propertyImageRepository.maxSortOrder(propertyId) + 1;
+        return storeProcessedImage(property, processed);
+    }
+
+    @Transactional
+    public PropertyImageDto storeProcessedImage(Property property, ImageProcessor.Processed processed) {
+        int nextOrder = propertyImageRepository.maxSortOrder(property.getId()) + 1;
+        MediaStorage.StoredMedia stored = mediaStorage.upload(new MediaStorage.UploadRequest(
+                processed.bytes(),
+                "image/jpeg",
+                "agencies/" + property.getAgency().getId() + "/properties/" + property.getId(),
+                UUID.randomUUID().toString(),
+                false
+        ));
 
         PropertyImage image = new PropertyImage();
         image.setProperty(property);
         image.setContentType("image/jpeg");
+        image.setStorageProvider(stored.provider());
+        image.setStorageKey(stored.storageKey());
+        image.setUrl(stored.publicUrl());
         image.setSortOrder(nextOrder);
         image.setWidth(processed.width());
         image.setHeight(processed.height());
-        PropertyImage saved = propertyImageRepository.save(image);
 
-        PropertyImageBlob blob = new PropertyImageBlob();
-        blob.setId(saved.getId());
-        blob.setData(processed.bytes());
-        propertyImageBlobRepository.save(blob);
-
-        return PropertyImageDto.from(saved);
+        try {
+            PropertyImage saved = propertyImageRepository.save(image);
+            return PropertyImageDto.from(saved);
+        } catch (RuntimeException ex) {
+            try {
+                mediaStorage.delete(stored.provider(), stored.storageKey());
+            } catch (RuntimeException ignored) {
+                // Melhor esforço de limpeza se a persistência falhar
+            }
+            throw ex;
+        }
     }
 
     @Transactional
@@ -169,9 +190,14 @@ public class PropertyService {
         Property property = requireAgencyProperty(propertyId);
         PropertyImage image = propertyImageRepository.findByIdAndProperty_Id(imageId, property.getId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Foto não encontrada"));
+        String provider = image.getStorageProvider();
+        String storageKey = image.getStorageKey();
         property.getImages().remove(image);
-        propertyImageBlobRepository.deleteById(image.getId());
+        if (propertyImageBlobRepository.existsById(image.getId())) {
+            propertyImageBlobRepository.deleteById(image.getId());
+        }
         propertyImageRepository.delete(image);
+        mediaStorage.delete(provider, storageKey);
     }
 
     private Property requireAgencyProperty(UUID id) {

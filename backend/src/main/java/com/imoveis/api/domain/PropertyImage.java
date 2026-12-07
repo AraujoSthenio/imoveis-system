@@ -30,6 +30,15 @@ public class PropertyImage extends AuditableEntity {
     @Column(name = "content_type", nullable = false, length = 40)
     private String contentType;
 
+    @Column(name = "storage_provider", nullable = false, length = 30)
+    private String storageProvider = "database";
+
+    @Column(name = "storage_key", length = 255)
+    private String storageKey;
+
+    @Column(length = 500)
+    private String url;
+
     @Column(name = "sort_order", nullable = false)
     private int sortOrder;
 

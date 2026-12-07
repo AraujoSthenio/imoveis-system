@@ -11,9 +11,12 @@ public record PropertyImageDto(
         int sortOrder
 ) {
     public static PropertyImageDto from(PropertyImage image) {
+        String resolvedUrl = (image.getUrl() != null && !image.getUrl().isBlank())
+                ? image.getUrl()
+                : "/api/media/properties/" + image.getId();
         return new PropertyImageDto(
                 image.getId(),
-                "/api/media/properties/" + image.getId(),
+                resolvedUrl,
                 image.getWidth(),
                 image.getHeight(),
                 image.getSortOrder()

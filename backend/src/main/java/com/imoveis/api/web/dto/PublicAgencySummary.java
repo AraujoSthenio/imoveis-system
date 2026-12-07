@@ -13,7 +13,7 @@ public record PublicAgencySummary(
         String logoUrl,
         ThemeDto theme
 ) {
-    public static PublicAgencySummary from(Agency agency, boolean hasLogo) {
+    public static PublicAgencySummary from(Agency agency, String logoUrl) {
         return new PublicAgencySummary(
                 agency.getId(),
                 agency.getSlug(),
@@ -21,7 +21,7 @@ public record PublicAgencySummary(
                 agency.getTagline(),
                 agency.getCity(),
                 agency.getState(),
-                hasLogo ? "/api/media/agencies/" + agency.getSlug() + "/logo" : null,
+                logoUrl,
                 ThemeDto.from(agency)
         );
     }

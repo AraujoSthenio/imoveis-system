@@ -108,6 +108,20 @@ Query params de busca: `city`, `transactionType` (SALE|RENT), `propertyType`, `p
 
 ---
 
+## Armazenamento de imagens (Cloudinary e provedores futuros)
+
+O upload e a exclusão de fotos de imóveis e logotipos usam o contrato `MediaStorage` (`MediaStorageRouter`), permitindo trocar de provedor no futuro (ex.: S3, Cloudflare R2) apenas adicionando uma nova implementação de `MediaStorage` e ajustando `MEDIA_PROVIDER`.
+
+Por padrão (`MEDIA_PROVIDER=cloudinary`), todas as imagens são enviadas para o **Cloudinary**. Configure uma das opções de credenciais:
+
+- **URL única**: `CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>`
+- **Variáveis separadas**: `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET`
+- **Pasta raiz opcional**: `CLOUDINARY_FOLDER` (padrão `imoveis`)
+
+Para desenvolvimento local totalmente offline sem conta Cloudinary, defina `MEDIA_PROVIDER=database`.
+
+---
+
 ## Deploy gratuito (sugestão)
 
 1. **Banco**: [Neon](https://neon.tech) ou Supabase (Postgres free)

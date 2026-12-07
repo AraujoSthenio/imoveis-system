@@ -47,6 +47,16 @@ app:
   setup-key: ${SETUP_KEY:}
   jwt-hours: 12
   seed-enabled: ${SEED_ENABLED:false}
+  media:
+    # Provedor ativo para novas mídias: cloudinary | database (ou futuro s3/r2)
+    provider: ${MEDIA_PROVIDER:cloudinary}
+    cloudinary:
+      url: ${CLOUDINARY_URL:}
+      cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+      api-key: ${CLOUDINARY_API_KEY:}
+      api-secret: ${CLOUDINARY_API_SECRET:}
+      folder: ${CLOUDINARY_FOLDER:imoveis}
+      api-base-url: ${CLOUDINARY_API_BASE_URL:https://api.cloudinary.com/v1_1}
 
 management:
   endpoints:

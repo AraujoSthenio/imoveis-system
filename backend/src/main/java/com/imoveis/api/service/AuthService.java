@@ -1,7 +1,6 @@
 package com.imoveis.api.service;
 
 import com.imoveis.api.domain.User;
-import com.imoveis.api.repository.AgencyLogoRepository;
 import com.imoveis.api.repository.UserRepository;
 import com.imoveis.api.security.JwtService;
 import com.imoveis.api.security.StaffSession;
@@ -22,7 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final AgencyLogoRepository agencyLogoRepository;
+    private final AgencyService agencyService;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final StaffSession staffSession;
@@ -39,21 +38,21 @@ public class AuthService {
         }
 
         String token = jwtService.issue(StaffSession.principal(user));
-        boolean hasLogo = agencyLogoRepository.existsById(user.getAgency().getId());
+        String logoUrl = agencyService.resolveLogoUrl(user.getAgency());
         return new AuthResponse(
                 token,
                 AuthUserDto.from(user),
-                AgencyResponse.from(user.getAgency(), hasLogo)
+                AgencyResponse.from(user.getAgency(), logoUrl)
         );
     }
 
     @Transactional(readOnly = true)
     public MeResponse me() {
         User user = staffSession.requireUser();
-        boolean hasLogo = agencyLogoRepository.existsById(user.getAgency().getId());
+        String logoUrl = agencyService.resolveLogoUrl(user.getAgency());
         return new MeResponse(
                 AuthUserDto.from(user),
-                AgencyResponse.from(user.getAgency(), hasLogo)
+                AgencyResponse.from(user.getAgency(), logoUrl)
         );
     }
 }

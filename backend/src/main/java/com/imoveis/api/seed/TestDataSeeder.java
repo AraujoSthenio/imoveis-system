@@ -1,18 +1,14 @@
 package com.imoveis.api.seed;
 
 import com.imoveis.api.domain.Agency;
-import com.imoveis.api.domain.AgencyLogo;
 import com.imoveis.api.domain.Property;
-import com.imoveis.api.domain.PropertyImage;
-import com.imoveis.api.domain.PropertyImageBlob;
 import com.imoveis.api.domain.User;
-import com.imoveis.api.repository.AgencyLogoRepository;
 import com.imoveis.api.repository.AgencyRepository;
-import com.imoveis.api.repository.PropertyImageBlobRepository;
-import com.imoveis.api.repository.PropertyImageRepository;
 import com.imoveis.api.repository.PropertyRepository;
 import com.imoveis.api.repository.UserRepository;
+import com.imoveis.api.service.AgencyService;
 import com.imoveis.api.service.ImageProcessor;
+import com.imoveis.api.service.PropertyService;
 import java.awt.Color;
 import java.awt.GradientPaint;
 import java.awt.Graphics2D;
@@ -42,11 +38,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class TestDataSeeder implements ApplicationRunner {
 
     private final AgencyRepository agencyRepository;
-    private final AgencyLogoRepository agencyLogoRepository;
     private final UserRepository userRepository;
     private final PropertyRepository propertyRepository;
-    private final PropertyImageRepository propertyImageRepository;
-    private final PropertyImageBlobRepository propertyImageBlobRepository;
+    private final AgencyService agencyService;
+    private final PropertyService propertyService;
     private final PasswordEncoder passwordEncoder;
     private final ImageProcessor imageProcessor;
     private final TransactionTemplate transactionTemplate;
@@ -294,13 +289,7 @@ public class TestDataSeeder implements ApplicationRunner {
             g.dispose();
         }
         ImageProcessor.Processed processed = imageProcessor.process(img, 512);
-        AgencyLogo logo = new AgencyLogo();
-        logo.setAgency(agency);
-        logo.setContentType("image/jpeg");
-        logo.setData(processed.bytes());
-        logo.setWidth(processed.width());
-        logo.setHeight(processed.height());
-        agencyLogoRepository.save(logo);
+        agencyService.storeProcessedLogo(agency, processed);
     }
 
     private void addSamplePhotos(Property property, List<Palette> palettes) {
@@ -308,20 +297,7 @@ public class TestDataSeeder implements ApplicationRunner {
             Palette palette = palettes.get(i);
             BufferedImage img = renderPropertyIllustration(palette.start(), palette.end(), i);
             ImageProcessor.Processed processed = imageProcessor.process(img, 1200);
-
-            PropertyImage meta = new PropertyImage();
-            meta.setProperty(property);
-            meta.setContentType("image/jpeg");
-            meta.setSortOrder(i);
-            meta.setWidth(processed.width());
-            meta.setHeight(processed.height());
-            meta.setUpdatedBy("seed");
-            PropertyImage savedMeta = propertyImageRepository.save(meta);
-
-            PropertyImageBlob blob = new PropertyImageBlob();
-            blob.setId(savedMeta.getId());
-            blob.setData(processed.bytes());
-            propertyImageBlobRepository.save(blob);
+            propertyService.storeProcessedImage(property, processed);
         }
     }
 

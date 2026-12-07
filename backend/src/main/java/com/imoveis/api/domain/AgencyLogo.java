@@ -28,7 +28,16 @@ public class AgencyLogo {
     @Column(name = "content_type", nullable = false, length = 40)
     private String contentType;
 
-    @Column(nullable = false, columnDefinition = "BYTEA")
+    @Column(name = "storage_provider", nullable = false, length = 30)
+    private String storageProvider = "database";
+
+    @Column(name = "storage_key", length = 255)
+    private String storageKey;
+
+    @Column(length = 500)
+    private String url;
+
+    @Column(columnDefinition = "BYTEA")
     private byte[] data;
 
     @Column(nullable = false)

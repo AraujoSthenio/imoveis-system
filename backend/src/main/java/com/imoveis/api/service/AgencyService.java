@@ -2,8 +2,9 @@ package com.imoveis.api.service;
 
 import com.imoveis.api.domain.Agency;
 import com.imoveis.api.domain.AgencyLogo;
-import com.imoveis.api.domain.Property;
 import com.imoveis.api.domain.User;
+import com.imoveis.api.media.MediaStorage;
+import com.imoveis.api.media.MediaStorageRouter;
 import com.imoveis.api.repository.AgencyLogoRepository;
 import com.imoveis.api.repository.AgencyRepository;
 import com.imoveis.api.repository.PropertyRepository;
@@ -15,8 +16,9 @@ import com.imoveis.api.web.dto.CreateTeamMemberRequest;
 import com.imoveis.api.web.dto.PublicAgencySummary;
 import com.imoveis.api.web.dto.TeamMemberResponse;
 import com.imoveis.api.web.dto.UpdateAgencyRequest;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -38,14 +40,22 @@ public class AgencyService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ImageProcessor imageProcessor;
+    private final MediaStorageRouter mediaStorage;
     private final StaffSession staffSession;
 
     @Transactional(readOnly = true)
     public List<PublicAgencySummary> listPublicAgencies() {
-        Set<UUID> withLogo = agencyLogoRepository.findAllAgencyIdsWithLogo();
+        Map<UUID, String> logoUrls = new HashMap<>();
+        for (AgencyLogoRepository.LogoUrlView view : agencyLogoRepository.findAllLogoUrls()) {
+            logoUrls.put(view.getId(), view.getUrl());
+        }
         return agencyRepository.findByActiveTrueOrderByNameAsc()
                 .stream()
-                .map(agency -> PublicAgencySummary.from(agency, withLogo.contains(agency.getId())))
+                .map(agency -> {
+                    boolean hasLogo = logoUrls.containsKey(agency.getId());
+                    String url = hasLogo ? normalizeLogoUrl(agency, logoUrls.get(agency.getId())) : null;
+                    return PublicAgencySummary.from(agency, url);
+                })
                 .toList();
     }
 
@@ -54,8 +64,7 @@ public class AgencyService {
         String normalizedSlug = SlugRules.normalize(slug);
         Agency agency = agencyRepository.findBySlugAndActiveTrue(normalizedSlug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Imobiliária não encontrada"));
-        boolean hasLogo = agencyLogoRepository.existsById(agency.getId());
-        return AgencyResponse.from(agency, hasLogo);
+        return AgencyResponse.from(agency, resolveLogoUrl(agency));
     }
 
     @Transactional(readOnly = true)
@@ -74,8 +83,7 @@ public class AgencyService {
     public AgencyResponse getProfile() {
         User currentUser = staffSession.requireUser();
         Agency agency = currentUser.getAgency();
-        boolean hasLogo = agencyLogoRepository.existsById(agency.getId());
-        return AgencyResponse.from(agency, hasLogo);
+        return AgencyResponse.from(agency, resolveLogoUrl(agency));
     }
 
     @Transactional
@@ -113,34 +121,61 @@ public class AgencyService {
         }
 
         Agency saved = agencyRepository.save(agency);
-        boolean hasLogo = agencyLogoRepository.existsById(saved.getId());
-        return AgencyResponse.from(saved, hasLogo);
+        return AgencyResponse.from(saved, resolveLogoUrl(saved));
     }
 
     @Transactional
     public AgencyResponse uploadLogo(MultipartFile file) {
         Agency agency = staffSession.requireUser().getAgency();
         ImageProcessor.Processed processed = imageProcessor.process(file, LOGO_MAX_EDGE);
+        String logoUrl = storeProcessedLogo(agency, processed);
+        return AgencyResponse.from(agency, logoUrl);
+    }
+
+    @Transactional
+    public String storeProcessedLogo(Agency agency, ImageProcessor.Processed processed) {
+        MediaStorage.StoredMedia stored = mediaStorage.upload(new MediaStorage.UploadRequest(
+                processed.bytes(),
+                "image/jpeg",
+                "agencies/" + agency.getId(),
+                "logo",
+                true
+        ));
+        String resolvedUrl = normalizeLogoUrl(agency, stored.publicUrl());
+
         AgencyLogo logo = agencyLogoRepository.findById(agency.getId()).orElseGet(() -> {
             AgencyLogo created = new AgencyLogo();
             created.setAgency(agency);
             return created;
         });
         logo.setContentType("image/jpeg");
-        logo.setData(processed.bytes());
+        logo.setStorageProvider(stored.provider());
+        logo.setStorageKey(stored.storageKey());
+        logo.setUrl(resolvedUrl);
+        logo.setData(null);
         logo.setWidth(processed.width());
         logo.setHeight(processed.height());
         agencyLogoRepository.save(logo);
-        return AgencyResponse.from(agency, true);
+        return resolvedUrl;
     }
 
     @Transactional
     public AgencyResponse deleteLogo() {
         Agency agency = staffSession.requireUser().getAgency();
-        if (agencyLogoRepository.existsById(agency.getId())) {
-            agencyLogoRepository.deleteById(agency.getId());
-        }
-        return AgencyResponse.from(agency, false);
+        agencyLogoRepository.findById(agency.getId()).ifPresent(logo -> {
+            String provider = logo.getStorageProvider();
+            String key = logo.getStorageKey();
+            agencyLogoRepository.delete(logo);
+            mediaStorage.delete(provider, key);
+        });
+        return AgencyResponse.from(agency, null);
+    }
+
+    @Transactional(readOnly = true)
+    public String resolveLogoUrl(Agency agency) {
+        return agencyLogoRepository.findLogoUrlById(agency.getId())
+                .map(view -> normalizeLogoUrl(agency, view.getUrl()))
+                .orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -178,5 +213,12 @@ public class AgencyService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Membro não encontrado"));
         propertyRepository.clearOwner(member.getId());
         userRepository.delete(member);
+    }
+
+    private static String normalizeLogoUrl(Agency agency, String storedUrl) {
+        if (storedUrl != null && !storedUrl.isBlank()) {
+            return storedUrl;
+        }
+        return "/api/media/agencies/" + agency.getSlug() + "/logo";
     }
 }

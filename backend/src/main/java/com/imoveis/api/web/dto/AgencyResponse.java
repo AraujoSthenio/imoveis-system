@@ -21,7 +21,7 @@ public record AgencyResponse(
         String logoUrl,
         boolean active
 ) {
-    public static AgencyResponse from(Agency agency, boolean hasLogo) {
+    public static AgencyResponse from(Agency agency, String logoUrl) {
         return new AgencyResponse(
                 agency.getId(),
                 agency.getSlug(),
@@ -37,7 +37,7 @@ public record AgencyResponse(
                 agency.getState(),
                 agency.getZipCode(),
                 ThemeDto.from(agency),
-                hasLogo ? "/api/media/agencies/" + agency.getSlug() + "/logo" : null,
+                logoUrl,
                 Boolean.TRUE.equals(agency.getActive())
         );
     }

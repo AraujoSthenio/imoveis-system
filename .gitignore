@@ -1,2 +1,8 @@
 # Dependências Node.js
 **/node_modules/
+
+# Variáveis de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+**/application-local.yml

@@ -26,6 +26,12 @@ services:
       JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-before-any-real-use-01}
       SETUP_KEY: ${SETUP_KEY:-local-setup}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      MEDIA_PROVIDER: ${MEDIA_PROVIDER:-cloudinary}
+      CLOUDINARY_URL: ${CLOUDINARY_URL:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      CLOUDINARY_FOLDER: ${CLOUDINARY_FOLDER:-imoveis}
     depends_on:
       db:
         condition: service_healthy
